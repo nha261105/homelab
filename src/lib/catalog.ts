@@ -1,5 +1,7 @@
 import type { L10n, Lesson, LessonModule, TrackKey } from "./types";
-import { CP_ROADMAP } from "./roadmap";
+import { CP_ROADMAP, parseRoadmap } from "./roadmap";
+import sweRoadmap from "../../docs/roadmap/swe.md?raw";
+import aiRoadmap from "../../docs/roadmap/ai.md?raw";
 
 /** Whose lab this is. */
 export const OWNER = { name: "Hoàng Anh", handle: "nha261105" };
@@ -33,32 +35,15 @@ export const TRACKS: Track[] = [
       vi: "Hệ thống chạy thế nào: request đi qua đâu, cache, queue, database, rate limit — vẽ thành luồng chuyển động.",
       en: "How systems run: where a request goes, caches, queues, databases, rate limits — drawn as moving flows.",
     },
-    topics: [
-      T("request-path", "Đường đi của một request", "The life of a request",
-        "Từ trình duyệt qua DNS, proxy, app tới database rồi quay về.", "From the browser through DNS, proxy and app to the database and back.",
-        [L("one-request", "Theo chân một request", "Follow one request")]),
-      T("caching", "Cache", "Caching", "Cache-aside, TTL, và khi nào cache làm sai dữ liệu.", "Cache-aside, TTLs, and when a cache serves wrong data.",
-        [L("cache-aside", "Cache-aside", "Cache-aside")]),
-      T("rate-limit", "Rate limit", "Rate limiting", "Token bucket, sliding window và chuyện nhiều người chung một IP.", "Token bucket, sliding window, and many users behind one IP.",
-        [L("token-bucket", "Token bucket", "Token bucket")]),
-      T("queues", "Message queue", "Message queues", "Tách việc chậm ra khỏi request, retry và xử lý trùng.", "Move slow work out of the request; retries and duplicates.",
-        [L("work-queue", "Hàng đợi công việc", "Work queues")]),
-    ],
+    topics: parseRoadmap(sweRoadmap).map((c) => ({ key: c.key, title: c.title, level: c.level, lessons: c.lessons })),
   },
   {
     key: "ai", name: "AI", short: "AI", icon: "sparkles",
     blurb: {
-      vi: "Từ embedding tới attention và RAG: theo dõi shape tensor và dữ liệu qua từng bước.",
-      en: "From embeddings to attention and RAG: follow tensor shapes and data through every step.",
+      vi: "AI ứng dụng cho SWE: chuẩn bị dữ liệu, dự báo, xây RAG và đánh giá mô hình trước khi đưa vào sản phẩm.",
+      en: "Applied AI for software engineers: prepare data, forecast demand, build RAG, and evaluate models before release.",
     },
-    topics: [
-      T("embeddings", "Embedding", "Embeddings", "Biến chữ thành vector và đo độ giống nhau.", "Turn text into vectors and measure similarity.",
-        [L("cosine", "Độ giống cosine", "Cosine similarity")]),
-      T("attention", "Attention", "Attention", "Q, K, V và ma trận trọng số, theo từng shape.", "Q, K, V and the weight matrix, shape by shape.",
-        [L("self-attention", "Self-attention từng bước", "Self-attention step by step")]),
-      T("rag", "RAG", "RAG", "Cắt tài liệu, tìm đoạn liên quan, ghép vào prompt.", "Chunk documents, retrieve relevant pieces, put them in the prompt.",
-        [L("rag-pipeline", "Một pipeline RAG", "A RAG pipeline")]),
-    ],
+    topics: parseRoadmap(aiRoadmap).map((c) => ({ key: c.key, title: c.title, level: c.level, lessons: c.lessons })),
   },
   {
     key: "paper", name: "Papers", short: "Papers", icon: "book",

@@ -19,12 +19,13 @@ const total = readyIn(track).length;
   <div class="side-head">
     <span><Icon name={track.icon} />{track.name}</span>
     <span class="dim">{total} {total === 1 ? t.lesson : t.lessons}</span>
+    <button class="icon-btn drawer-close" id="closeDrawer" aria-label={t.close}><Icon name="close" /></button>
   </div>
 
   <nav class="tree">
     {track.topics.map((tp, k) => {
       const keys = readyKeys(tp.key);
-      const open = tp.lessons.some((l) => lessonKey(track.key, tp.key, l.slug) === current) || (!current && keys.length > 0);
+      const open = tp.lessons.some((l) => lessonKey(track.key, tp.key, l.slug) === current);
       return (
         <details class="folder" open={open} style={`--fc: var(--fold-${k % 5})`} data-prog-keys={keys.join(",")}>
           <summary>

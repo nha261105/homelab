@@ -25,12 +25,16 @@ const path = Astro.url.pathname;
   </nav>
 
   <div class="top-tools">
-    <div class="search" id="search">
+    <div class="search" data-search>
       <Icon name="search" />
-      <input id="searchInput" type="search" placeholder={t.search} autocomplete="off" aria-label={t.search} />
+      <input id="searchInput" type="search" placeholder={t.search} autocomplete="off"
+        role="combobox" aria-autocomplete="list" aria-controls="searchResults" aria-expanded="false" aria-label={t.searchTitle} />
       <kbd>/</kbd>
       <ul class="search-results" id="searchResults" role="listbox" hidden></ul>
     </div>
+    <button class="icon-btn mobile-search-btn" id="mobileSearchBtn" aria-label={t.searchTitle} aria-haspopup="dialog" aria-controls="mobileSearch">
+      <Icon name="search" />
+    </button>
     <div class="menu-wrap">
       <button class="pill-btn" id="langBtn" aria-haspopup="true" aria-expanded="false"><Icon name="globe" />{lang.toUpperCase()}<Icon name="chevron-down" size={14} /></button>
       <div class="menu" id="langMenu" hidden>
@@ -43,3 +47,15 @@ const path = Astro.url.pathname;
     </button>
   </div>
 </header>
+<dialog class="search-dialog" id="mobileSearch" aria-labelledby="mobileSearchTitle">
+  <header class="dialog-head">
+    <h2 id="mobileSearchTitle">{t.searchTitle}</h2>
+    <form method="dialog"><button class="icon-btn" aria-label={t.close}><Icon name="close" /></button></form>
+  </header>
+  <div class="search mobile-search" data-search>
+    <Icon name="search" />
+    <input id="mobileSearchInput" type="search" placeholder={t.search} autocomplete="off"
+      role="combobox" aria-autocomplete="list" aria-controls="mobileSearchResults" aria-expanded="false" aria-label={t.searchTitle} />
+    <ul class="search-results" id="mobileSearchResults" role="listbox" hidden></ul>
+  </div>
+</dialog>

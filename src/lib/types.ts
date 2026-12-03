@@ -47,7 +47,7 @@ export interface Lesson {
   memory: string;
   goal: L10n;
   codeLang: string;
-  /** One HTML string per line; use <span class="kw|nm|cm"> for syntax colours. */
+  /** One HTML-escaped source line per entry. Older lessons may include syntax spans. */
   code: string[];
   watch: { key: string; label: Text }[];
   practice: { src: string; name: string; lv: string; url: string }[];

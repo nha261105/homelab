@@ -19,14 +19,15 @@ interface Props {
   title: string;
   description?: string;
   track?: TrackKey;
+  showSidebar?: boolean;
   /** "track/topic/slug" of the open lesson. */
   lesson?: string;
 }
-const { lang, title, description, track, lesson } = Astro.props;
+const { lang, title, description, track, lesson, showSidebar = true } = Astro.props;
 const trackObj = track ? findTrack(track) : undefined;
 const hasAside = Astro.slots.has("aside");
 // each track tab has its own course tree; the home page has none
-const hasSidebar = !!trackObj;
+const hasSidebar = showSidebar && !!trackObj;
 
 // search index: every topic and lesson (ready ones link to the lesson, others to the track page)
 const index = TRACKS.flatMap((tk) => tk.topics.flatMap((tp) => tp.lessons.map((l) => {
@@ -56,7 +57,7 @@ const index = TRACKS.flatMap((tk) => tk.topics.flatMap((tp) => tp.lessons.map((l
 <body>
   <div class:list={["app", { "no-aside": !hasAside, "no-side": !hasSidebar }]} id="app" data-track={track ?? "cp"} data-lesson={lesson}>
     <TopBar lang={lang} track={track} hasSidebar={hasSidebar} />
-    {trackObj && <Sidebar lang={lang} track={trackObj} current={lesson} />}
+    {hasSidebar && trackObj && <Sidebar lang={lang} track={trackObj} current={lesson} />}
     <main class="main" id="main"><slot /></main>
     {hasAside && <aside class="aside" id="aside"><slot name="aside" /></aside>}
   </div>

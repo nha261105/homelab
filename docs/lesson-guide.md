@@ -37,7 +37,7 @@ export const lesson: Lesson = {
   minutes: 7, time: "O(n + q)", memory: "O(n)",
   goal: { vi: "tổng <b>a[2..5]</b>", en: "sum of <b>a[2..5]</b>" },   // one line above the diagram
   codeLang: "C++17",
-  code: ['<span class="kw">for</span> (…)', …],                // one string per line; kw / nm / cm spans
+  code: ['for (…)', …],                                       // one escaped source line per entry
   watch: [{ key: "i", label: "i" }, { key: "sum", label: { vi: "tổng", en: "sum" } }],
   practice: [{ src: "CSES 1646", name: "Static Range Sum Queries", lv: "★☆☆", url: "https://cses.fi/problemset/task/1646" }],
   sceneOptions: { unit: U },
@@ -51,7 +51,8 @@ export function setup(scene: any, shapes: any) {             // build EVERY node
 }
 ```
 
-- Code: escape `<` `>` `&` as `&lt;` `&gt;` `&amp;`. Use the same C++ the learner would submit; keep it under ~14 lines.
+- Use C++17 for Competitive Programming, Python for AI, and TypeScript for SWE programming examples. For labs that teach a tool directly, show the tool’s own syntax, such as SQL queries, shell commands, or configuration files.
+- Escape `<` `>` `&` as `&lt;` `&gt;` `&amp;`. In Competitive Programming, show the code the learner would submit and aim for about 14 lines.
 - `practice`: 2–4 real problems from the roadmap row, easiest first. **Open each URL** and check that the title matches.
 - `watch` values are set per step; a key a step does not mention shows "—".
 

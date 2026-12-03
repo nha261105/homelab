@@ -1,0 +1,114 @@
+import type { Lesson } from "../../../lib/types";
+
+export const lesson: Lesson = {
+  track: "swe",
+  topic: "networking",
+  slug: "ip-ports-sockets",
+  title: { vi: "IP, Port và Socket", en: "IP addresses, ports, and sockets" },
+  added: "2026-11-28",
+  summary: {
+    vi: "Kết nối tới hai service cùng IP và xem Port đưa mỗi kết nối tới đúng listener.",
+    en: "Connect to two services on one IP and see how the port selects the listener.",
+  },
+  level: "basic", minutes: 7, time: "Linux", memory: "Loopback",
+  goal: { vi: "Phân biệt hai TCP listener trên <b>127.0.0.1</b>.", en: "Distinguish two TCP listeners on <b>127.0.0.1</b>." },
+  codeLang: "Shell",
+  code: [
+    "# Terminal A",
+    "python3 -m http.server 8080 --bind 127.0.0.1",
+    "# Terminal B",
+    "python3 -m http.server 8081 --bind 127.0.0.1",
+    "",
+    "# Terminal C",
+    "ss -ltn '( sport = :8080 or sport = :8081 )'",
+    "curl -fsS -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:8080/",
+    "curl -fsS -o /dev/null -w '%{http_code}\\n' http://127.0.0.1:8081/",
+  ],
+  watch: [
+    { key: "ip", label: { vi: "IP đích", en: "Destination IP" } },
+    { key: "port", label: { vi: "Port đích", en: "Destination port" } },
+    { key: "ok", label: { vi: "HTTP Status", en: "HTTP status" } },
+  ],
+  practice: [
+    { src: "Python", name: "http.server — HTTP servers", lv: "★☆☆", url: "https://docs.python.org/3/library/http.server.html" },
+    { src: "Linux", name: "socket(2)", lv: "★☆☆", url: "https://man7.org/linux/man-pages/man2/socket.2.html" },
+    { src: "Linux", name: "ss(8)", lv: "★★☆", url: "https://man7.org/linux/man-pages/man8/ss.8.html" },
+  ],
+  sceneOptions: { unit: 62 },
+  steps: [
+    {
+      title: { vi: "Hai service cùng IP", en: "Two services, one IP" }, kind: "problem",
+      body: {
+        vi: "Mở hai terminal và chạy hai HTTP server trên cùng IP <code>127.0.0.1</code>, lần lượt ở Port 8080 và 8081. Cả hai lệnh cần tiếp tục chạy trong lúc kiểm tra.",
+        en: "Open two terminals and run HTTP servers on the same IP, <code>127.0.0.1</code>, at ports 8080 and 8081. Leave both commands running during the check.",
+      },
+      lines: [1, 2, 3, 4], watch: { ip: "127.0.0.1" }, verdict: "run", fit: "all",
+      scene: {
+        ip: { cls: "is-active" },
+      },
+    },
+    {
+      title: { vi: "Xem TCP Listener", en: "Inspect the TCP listeners" }, kind: "step",
+      body: {
+        vi: "Trong terminal thứ ba, <code>ss -ltn</code> liệt kê hai TCP Socket ở trạng thái <code>LISTEN</code>. So hai địa chỉ ở cột Local Address:Port.",
+        en: "In a third terminal, <code>ss -ltn</code> lists two TCP sockets in <code>LISTEN</code> state. Compare the endpoints in the Local Address:Port column.",
+      },
+      lines: [6, 7], watch: { ip: "127.0.0.1" }, verdict: "run", fit: "all",
+      scene: {
+        client: { cls: "is-active" },
+        connect: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
+      },
+    },
+    {
+      title: { vi: "Port 8080 nhận kết nối", en: "Port 8080 accepts a connection" }, kind: "step",
+      body: {
+        vi: "<code>curl</code> kết nối tới <code>127.0.0.1:8080</code>. Nếu server đang chạy, nó trả 200 và Terminal A ghi log của request.",
+        en: "<code>curl</code> connects to <code>127.0.0.1:8080</code>. With the server running, it returns 200 and terminal A logs the request.",
+      },
+      lines: [8], watch: { ip: "127.0.0.1", port: 8080, ok: 200 }, verdict: "run", fit: "all",
+      scene: {
+        connect: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
+        toOrders: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
+        orders: { cls: "is-good" },
+      },
+    },
+    {
+      title: { vi: "Port 8081 nhận kết nối", en: "Port 8081 accepts a connection" }, kind: "answer",
+      body: {
+        vi: "Đổi Port đích thành 8081. Lần này 200 đến từ server khác và log xuất hiện ở Terminal B.",
+        en: "Change the destination port to 8081. This time 200 comes from the other server, and its log appears in terminal B.",
+      },
+      lines: [9], watch: { ip: "127.0.0.1", port: 8081, ok: 200 }, verdict: "ac", fit: "all",
+      scene: {
+        connect: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
+        toInventory: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
+        inventory: { cls: "is-good", fx: { type: "hop", amp: 0.22, delay: 350 } },
+      },
+    },
+    {
+      title: { vi: "Đọc đủ Endpoint", en: "Read the whole endpoint" }, kind: "recap",
+      body: {
+        vi: "Dừng server ở 8081 và thử lại hai lệnh <code>curl</code>. Endpoint 8080 vẫn hoạt động, còn kết nối 8081 bị từ chối nếu không có listener nào nhận Port đó.",
+        en: "Stop the server on 8081 and repeat both <code>curl</code> commands. Port 8080 still works, while the connection to 8081 is refused if nothing else is listening there.",
+      },
+      lines: [7, 8, 9], watch: { ip: "127.0.0.1" }, verdict: "ac", fit: "all",
+      scene: {
+        toOrders: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
+        toInventory: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
+        orders: { cls: "is-good" },
+        inventory: { cls: "is-good" },
+      },
+    },
+  ],
+};
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function setup(scene: any, shapes: any) {
+  scene.add("client", { shape: shapes.block({ label: "Client", w: 96, h: 42 }), x: 0, y: 0, shadow: true });
+  scene.add("ip", { shape: shapes.block({ label: "127.0.0.1", w: 130, h: 42 }), x: 0, y: 2.65, shadow: true });
+  scene.add("orders", { shape: shapes.block({ label: ":8080", w: 106, h: 42 }), x: -1.55, y: 5.3, shadow: true });
+  scene.add("inventory", { shape: shapes.block({ label: ":8081", w: 106, h: 42 }), x: 1.55, y: 5.3, shadow: true });
+  scene.link("connect", { from: "client", to: "ip", anchor: "center", arrow: true, bend: 0 });
+  scene.link("toOrders", { from: "ip", to: "orders", anchor: "center", arrow: true, bend: 0 });
+  scene.link("toInventory", { from: "ip", to: "inventory", anchor: "center", arrow: true, bend: 0 });
+}

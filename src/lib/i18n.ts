@@ -31,6 +31,13 @@ export const UI = {
     recentlyAdded: "Mới thêm", openTrack: "Mở", course: "Khoá học", lvbasic: "Cơ bản", lvmedium: "Trung bình", lvhard: "Khó",
     kproblem: "VẤN ĐỀ", kconcept: "KHÁI NIỆM", kstep: "TỪNG BƯỚC", kanswer: "ĐÁP ÁN", krecap: "TÓM LẠI",
     openMenu: "Mở mục lục", langName: "Tiếng Việt", tryIt: "Xem thử",
+    papersSoon: "Mục đọc và tóm tắt paper sẽ mở trong đợt sau.",
+    close: "Đóng", chooseStep: "Chọn bước", resumeAt: "Học tiếp từ bước {step}",
+    finishLesson: "Đánh dấu đã học xong", finishShort: "Hoàn thành", lessonFinished: "Đã hoàn thành",
+    nextLesson: "Bài tiếp theo", zoomScene: "Phóng to sơ đồ",
+    zoomHint: "Cuộn hoặc kéo thanh cuộn để xem toàn bộ sơ đồ.",
+    copyCode: "Sao chép", codeCopied: "Đã sao chép mã", codeCopyFailed: "Chưa sao chép được. Bạn có thể chọn và sao chép mã.",
+    wrapCode: "Xuống dòng", searchTitle: "Tìm bài học",
   },
   en: {
     tagline: "My learning lab: algorithms, software engineering, AI and papers — every lesson goes step by step with a moving diagram.",
@@ -61,6 +68,13 @@ export const UI = {
     recentlyAdded: "Recently added", openTrack: "Open", course: "Course", lvbasic: "Beginner", lvmedium: "Intermediate", lvhard: "Advanced",
     kproblem: "PROBLEM", kconcept: "CONCEPT", kstep: "STEP", kanswer: "ANSWER", krecap: "RECAP",
     openMenu: "Open contents", langName: "English", tryIt: "Try it",
+    papersSoon: "Paper walkthroughs and summaries will be available in a later release.",
+    close: "Close", chooseStep: "Choose a step", resumeAt: "Resume at step {step}",
+    finishLesson: "Mark as complete", finishShort: "Finish", lessonFinished: "Lesson complete",
+    nextLesson: "Next lesson", zoomScene: "Enlarge diagram",
+    zoomHint: "Scroll or drag the scrollbars to view the entire diagram.",
+    copyCode: "Copy", codeCopied: "Code copied", codeCopyFailed: "Copy failed. You can select and copy the code.",
+    wrapCode: "Wrap lines", searchTitle: "Find a lesson",
   },
 } as const satisfies Record<Lang, Record<string, string>>;
 

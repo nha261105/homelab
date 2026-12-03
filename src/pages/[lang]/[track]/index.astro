@@ -14,10 +14,23 @@ const { track } = Astro.props;
 const t = UI[lang];
 const ready = readyIn(track);
 const first = ready[0];
+const comingSoon = track.key === "paper" && !first;
 const pad = (n: number) => String(n).padStart(2, "0");
 ---
-<Base lang={lang} track={track.key} title={`${track.name} · HomeLab`} description={track.blurb[lang]}>
+<Base lang={lang} track={track.key} title={`${track.name} · HomeLab`} description={comingSoon ? t.papersSoon : track.blurb[lang]} showSidebar={!comingSoon}>
   <div class="overview">
+    {comingSoon && (
+      <section class="card" aria-labelledby="papers-title">
+        <div class="ov-text">
+          <h1 id="papers-title"><span class="tc-ic"><Icon name={track.icon} size={22} /></span>{track.name}</h1>
+          <div class="pills"><span class="pill"><Icon name="clock" size={13} />{t.soon}</span></div>
+          <p class="lead">{t.papersSoon}</p>
+          <div><a class="btn3d primary" href={`/${lang}/`}><Icon name="arrow-left" size={14} />{t.home}</a></div>
+        </div>
+      </section>
+    )}
+    {!comingSoon && (
+    <>
     <section class="card ov-hero track-head" data-prog-keys={ready.map((l) => l.key).join(",")}>
       <div class="ov-text">
         <p class="crumbs"><a href={`/${lang}/`}>~/homelab</a><span>/</span><span>{track.key}</span></p>
@@ -35,7 +48,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
           <span class="mono"><b data-prog-done>0</b> / {ready.length} {t.doneLessons}</span>
         </div>
         {first
-          ? <a class="btn3d primary" href={first.href(lang)}>{t.startWith}: {tr(first.lesson.title, lang)}<Icon name="arrow-right" size={15} /></a>
+          ? <a class="btn3d primary" id="trackStart" href={first.href(lang)}><span id="trackStartLabel">{t.startWith}: {tr(first.lesson.title, lang)}</span><Icon name="arrow-right" size={15} /></a>
           : <p class="note-soft">{t.preparing}</p>}
       </div>
     </section>
@@ -67,5 +80,15 @@ const pad = (n: number) => String(n).padStart(2, "0");
         );
       })}
     </ol>
+    </>
+    )}
   </div>
 </Base>
+
+<style>
+  @media (max-width: 1100px) {
+    :global(.app.no-side.no-aside[data-track="paper"]) {
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+  }
+</style>

@@ -15,11 +15,11 @@ export const getLog = () => read<LogEntry[]>("homelab:log", []);
 export const getLast = () => store.get("homelab:last");
 
 /** Called on every step change of a lesson page. `step` is 1-based. */
-export function recordStep(key: string, step: number, total: number) {
+export function recordStep(key: string, step: number, total: number, { complete = false } = {}) {
   const all = getProgress();
   const prev = all[key];
   const now = new Date().toISOString();
-  const done = (prev?.done ?? false) || step === total;
+  const done = (prev?.done ?? false) || (complete && step === total);
   all[key] = { step, max: Math.max(prev?.max ?? 0, step), total, done, at: now };
   store.set("homelab:progress", JSON.stringify(all));
   store.set("homelab:last", key);

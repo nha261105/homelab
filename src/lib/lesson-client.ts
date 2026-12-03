@@ -3,13 +3,12 @@
 import { createScene, createPlayer, shapes } from "./scene-engine.js";
 import { UI } from "./i18n";
 import { store } from "./chrome";
-import { recordStep } from "./progress";
+import { getProgress, recordStep } from "./progress";
 import { paintProgress } from "./shell";
 import type { Lang, LessonModule } from "./types";
 
 const lessons = import.meta.glob<LessonModule>("../lessons/*/*/*.ts");
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector(s) as T;
-const LINE = 24; // px per code line (matches .code line-height)
 
 /** Set up the lesson on the current page (no-op elsewhere). `signal` aborts when the page is swapped out. */
 export async function initLesson(signal: AbortSignal) {
@@ -28,7 +27,24 @@ export async function initLesson(signal: AbortSignal) {
 
   const stepBtns = [...document.querySelectorAll<HTMLButtonElement>("#stepList button")];
   const codeLines = [...document.querySelectorAll<HTMLElement>("#code .ln")];
-  const caret = $("#caret");
+  const stepList = $("#stepList");
+  const stepSelect = $<HTMLSelectElement>("#stepSelect");
+  const stepContent = $("#stepContent");
+  const stepCard = $("#stepCard");
+  const mobile = matchMedia("(max-width: 760px)");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const nextLesson = document.querySelector<HTMLAnchorElement>("#lessonFinish a");
+  const finish = $<HTMLButtonElement>("#finishLesson");
+  const completed = $("#lessonFinished");
+  const mobileNext = $<HTMLButtonElement>("#mobileNext");
+  let done = getProgress()[key]?.done ?? false;
+
+  function placeExplanation() {
+    if (mobile.matches) $("#mobileInstruction").append(stepContent);
+    else stepCard.prepend(stepContent);
+  }
+  mobile.addEventListener("change", placeExplanation, { signal });
+  placeExplanation();
   let entered = false;
 
   const entrance = (map: Record<string, Record<string, unknown>>) => {
@@ -53,6 +69,8 @@ export async function initLesson(signal: AbortSignal) {
 
     $("#scNo").textContent = String(i + 1);
     $("#stepNo").textContent = String(i + 1);
+    stepSelect.value = String(i);
+    $("#mobileStepLabel").textContent = t.step + " " + (i + 1) + "/" + L.steps.length;
     const kind = $("#scKind");
     kind.className = `kind k-${s.kind}`;
     kind.textContent = t[`k${s.kind}` as keyof typeof t];
@@ -62,12 +80,12 @@ export async function initLesson(signal: AbortSignal) {
     note.hidden = !s.note;
     if (s.note) $("#noteText").innerHTML = s.note[lang];
     $("#nextText").textContent = next ? `${t.nextLabel}: ${next.title[lang]}` : t.nextLabel;
-    if (animate) ["#stepTitle", "#stepBody", "#note"].forEach((sel, k) =>
+    if (animate && !reducedMotion.matches) ["#stepTitle", "#stepBody", "#note"].forEach((sel, k) =>
       $(sel).animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 300, delay: k * 60, easing: "ease-out", fill: "backwards" }));
 
-    codeLines.forEach((ln, k) => ln.classList.toggle("hl", s.lines.includes(k + 1)));
-    caret.style.opacity = s.lines.length ? "1" : "0";
-    if (s.lines.length) caret.style.top = `${8 + (s.lines[0] - 1) * LINE}px`;
+    codeLines.forEach((ln, k) => {
+      ln.classList.toggle("hl", s.lines.includes(k + 1));
+    });
 
     const vcls: Record<string, string> = { ">": "v-gt", "<": "v-lt", "=": "v-eq" };
     L.watch.forEach((w) => {
@@ -77,31 +95,109 @@ export async function initLesson(signal: AbortSignal) {
       el.textContent = v;
       el.className = `stat-v ${w.key === "cmp" ? vcls[v] || "" : ""}`;
       el.closest(".stat")!.classList.toggle("set", v !== "—");
-      if (changed && animate) { void el.offsetWidth; el.classList.add("flash"); }
+      if (changed && animate && !reducedMotion.matches) { void el.offsetWidth; el.classList.add("flash"); }
     });
 
     stepBtns.forEach((b, k) => {
       b.className = k < i ? "done" : k === i ? "cur" : "";
       b.toggleAttribute("aria-current", k === i);
     });
-    stepBtns[i].scrollIntoView({ block: "nearest", inline: "center", behavior: animate ? "smooth" : "auto" });
+    if (stepList.clientWidth) {
+      const button = stepBtns[i].getBoundingClientRect(), list = stepList.getBoundingClientRect();
+      stepList.scrollTo({
+        left: stepList.scrollLeft + button.left - list.left + (button.width - list.width) / 2,
+        behavior: animate && !reducedMotion.matches ? "smooth" : "instant",
+      });
+    }
 
     recordStep(key!, i + 1, L.steps.length);
     paintProgress();
   }
 
-  const player = createPlayer({ count: L.steps.length, onStep: showStep, signal });
-  player.on((p: { index: number; count: number; playing: boolean }) => {
-    for (const id of ["#prev", "#prevArrow"]) $<HTMLButtonElement>(id).disabled = p.index === 0;
-    for (const id of ["#next", "#nextArrow"]) $<HTMLButtonElement>(id).disabled = p.index === p.count - 1;
-    app.classList.toggle("playing", p.playing);
-  });
+  const saved = getProgress()[key]?.step;
+  if (!location.hash && saved !== undefined && Number.isInteger(saved) && saved > 1) {
+    const resume = Math.min(saved, L.steps.length);
+    history.replaceState(history.state, "", "#step-" + resume);
+  }
+
+  const player = createPlayer({ count: L.steps.length, onStep: showStep, keys: false, signal });
+  function setNavigation(index: number, playing: boolean) {
+    const last = index === L.steps.length - 1;
+    for (const id of ["#prev", "#prevArrow", "#mobilePrev"]) $<HTMLButtonElement>(id).disabled = index === 0;
+    for (const id of ["#next", "#nextArrow"]) $<HTMLButtonElement>(id).disabled = last;
+    $("#lessonFinish").hidden = !last;
+    finish.hidden = done;
+    completed.hidden = !done;
+    mobileNext.disabled = last && done && !nextLesson;
+    mobileNext.querySelector("span")!.textContent = last ? (done && nextLesson ? t.nextLesson : t.finishShort) : t.nextLabel;
+    app.classList.toggle("playing", playing);
+  }
+  player.on((p: { index: number; playing: boolean }) => setNavigation(p.index, p.playing));
+
+  function complete(from: HTMLElement) {
+    if (done || player.index !== L.steps.length - 1) return;
+    recordStep(key!, L.steps.length, L.steps.length, { complete: true });
+    done = true;
+    setNavigation(player.index, player.playing);
+    paintProgress();
+    if (from === finish || mobileNext.disabled) (nextLesson ?? completed).focus({ preventScroll: true });
+  }
+
+  stepSelect.addEventListener("change", () => player.go(Number(stepSelect.value)), { signal });
+  document.addEventListener("keydown", (e) => {
+    if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey || document.querySelector(".sidebar.open, dialog[open]")) return;
+    if ((e.target as Element | null)?.closest?.("input, textarea, select, pre, [contenteditable], [role=separator]")) return;
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      if (e.key === "ArrowRight" && player.index < L.steps.length - 1) player.next();
+      if (e.key === "ArrowLeft" && player.index > 0) player.prev();
+    }
+  }, { signal });
+
+  const zoom = $<HTMLDialogElement>("#sceneDialog");
+  const pan = $("#scenePan");
+  const svg = $<SVGSVGElement>("#scene");
+  $("#zoomScene").addEventListener("click", () => {
+    player.stop();
+    pan.append(svg);
+    zoom.showModal();
+    pan.scrollLeft = (pan.scrollWidth - pan.clientWidth) / 2;
+    pan.scrollTop = (pan.scrollHeight - pan.clientHeight) / 2;
+  }, { signal });
+  zoom.addEventListener("close", () => $("#sceneViewport").append(svg), { signal });
+  zoom.addEventListener("click", (e) => { if (e.target === zoom) zoom.close(); }, { signal });
+
+  const wrap = $("#wrapCode");
+  const code = $("#code");
+  const codeStatus = $("#codeStatus");
+  const codeText = () => codeLines.map((line) => line.querySelector(".code-text")!.textContent ?? "").join("\n");
+  function setWrap(on: boolean) {
+    code.classList.toggle("wrap", on);
+    wrap.setAttribute("aria-pressed", String(on));
+    if (on) code.scrollLeft = 0;
+  }
+  setWrap(store.get("homelab:wrap-code") !== "false");
+  wrap.addEventListener("click", () => {
+    const on = !code.classList.contains("wrap");
+    setWrap(on);
+    store.set("homelab:wrap-code", String(on));
+  }, { signal });
+  $("#copyCode").addEventListener("click", async () => {
+    codeStatus.textContent = "";
+    const ok = await copyText(codeText());
+    codeStatus.textContent = ok ? t.codeCopied : t.codeCopyFailed;
+  }, { signal });
 
   document.addEventListener("click", (e) => {
     const b = (e.target as Element).closest("button");
     if (!b) return;
-    if (b.id === "prev" || b.id === "prevArrow") player.prev();
+    if (b.id === "prev" || b.id === "prevArrow" || b.id === "mobilePrev") player.prev();
     else if (b.id === "next" || b.id === "nextArrow") player.next();
+    else if (b.id === "mobileNext") {
+      if (player.index < L.steps.length - 1) player.next();
+      else if (!done) complete(b);
+      else nextLesson?.click();
+    } else if (b === finish) complete(b);
     else if (b.id === "play") player.toggle();
     else if (b.dataset.go !== undefined) player.go(+b.dataset.go);
     else if (b.id === "replay") {
@@ -109,12 +205,42 @@ export async function initLesson(signal: AbortSignal) {
       if (i === 0) { entered = false; paintScene(0, true); }
       else { scene.state(L.steps[i - 1].scene, { animate: false, fit: L.steps[i - 1].fit }); paintScene(i, true); }
     } else if (b.id === "copyLink") {
-      const done = () => { b.classList.add("ok"); setTimeout(() => b.classList.remove("ok"), 1400); };
-      try { navigator.clipboard.writeText(location.href).then(done, () => {}); } catch { /* no clipboard */ }
+      const url = new URL(location.href);
+      url.hash = "step-" + (player.index + 1);
+      void copyText(url.href).then((ok) => {
+        if (!ok) return;
+        b.classList.add("ok");
+        setTimeout(() => b.classList.remove("ok"), 1400);
+      });
     }
   }, { signal });
 
   initResizers();
+}
+
+async function copyText(text: string) {
+  try {
+    if (navigator.clipboard) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch { /* Clipboard permissions may require a selection instead. */ }
+
+  const previous = document.activeElement;
+  const field = document.createElement("textarea");
+  field.value = text;
+  field.setAttribute("readonly", "");
+  field.style.cssText = "position:fixed;inset:0 auto auto 0;opacity:0;pointer-events:none";
+  document.body.append(field);
+  field.select();
+  try {
+    return document.execCommand("copy");
+  } catch {
+    return false;
+  } finally {
+    field.remove();
+    if (previous instanceof HTMLElement) previous.focus({ preventScroll: true });
+  }
 }
 
 /* Drag the inner edge of the course tree / right column. ← → when focused (Shift = bigger), double-click resets. */

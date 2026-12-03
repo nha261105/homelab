@@ -1,0 +1,66 @@
+---
+import { Code } from "astro:components";
+import Icon from "./Icon.astro";
+import { UI } from "../lib/i18n";
+import type { Lang, Lesson } from "../lib/types";
+
+interface Props { lesson: Lesson; lang: Lang }
+const { lesson, lang } = Astro.props;
+const t = UI[lang];
+const language = {
+  "C++17": "cpp",
+  "GNU C++17": "cpp",
+  Python: "python",
+  TypeScript: "typescript",
+  SQL: "sql",
+  Shell: "shellscript",
+  YAML: "yaml",
+  nginx: "nginx",
+} as const;
+const grammar = language[lesson.codeLang as keyof typeof language] ?? "plaintext";
+const entities = { amp: "&", lt: "<", gt: ">" };
+// Older lessons store escaped code with hand-coloured spans. Shiki takes plain code.
+const source = lesson.code.map((line) => line
+  .replace(/<\/?span(?: class="(?:kw|nm|cm)")?>/g, "")
+  .replace(/&(amp|lt|gt);/g, (_, entity: keyof typeof entities) => entities[entity]),
+).join("\n");
+const firstLines = lesson.steps[0].lines;
+---
+
+<section class="card code-card" aria-labelledby="codeTitle">
+  <header class="card-h code-head">
+    <h2 id="codeTitle" class="code-title"><Icon name="code" />{lesson.codeLang}</h2>
+    <div class="code-actions">
+      <button class="pill-btn" id="wrapCode" aria-pressed="true" aria-controls="code" aria-label={t.wrapCode} title={t.wrapCode}>
+        <Icon name="wrap" size={15} /><span>{t.wrapCode}</span>
+      </button>
+      <button class="pill-btn" id="copyCode" aria-label={t.copyCode} title={t.copyCode}>
+        <Icon name="copy" size={15} /><span>{t.copyCode}</span>
+      </button>
+    </div>
+    <div class="code-meta">
+      <span>{lesson.time} · {lesson.memory}</span>
+      <span class="code-status" id="codeStatus" role="status"></span>
+    </div>
+  </header>
+  <Code
+    code={source}
+    lang={grammar}
+    themes={{ light: "github-light-high-contrast", dark: "github-dark-high-contrast" }}
+    defaultColor={false}
+    wrap={null}
+    class="code wrap"
+    id="code"
+    tabindex="0"
+    aria-label={`${t.code} ${lesson.codeLang}`}
+    transformers={[{
+      line(node, line) {
+        this.addClassToHast(node, firstLines.includes(line) ? ["ln", "hl"] : "ln");
+        node.children = [
+          { type: "element", tagName: "span", properties: { className: ["no"], ariaHidden: "true" }, children: [{ type: "text", value: String(line) }] },
+          { type: "element", tagName: "span", properties: { className: ["code-text"] }, children: node.children },
+        ];
+      },
+    }]}
+  />
+</section>

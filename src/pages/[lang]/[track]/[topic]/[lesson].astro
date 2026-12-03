@@ -1,21 +1,28 @@
 ---
 import Base from "../../../../layouts/Base.astro";
 import Icon from "../../../../components/Icon.astro";
+import LessonCode from "../../../../components/LessonCode.astro";
 import { allLessons, getLesson, lessonKey } from "../../../../lib/catalog";
 import { UI } from "../../../../lib/i18n";
 import { LANGS, tr, type Lang } from "../../../../lib/types";
 
 export function getStaticPaths() {
+  const lessons = allLessons();
   return LANGS.flatMap((lang) =>
-    allLessons().map(({ track, topic, slug, topicNo }) => ({
-      params: { lang, track: track.key, topic: topic.key, lesson: slug },
-      props: { track, topic, topicNo },
-    })),
+    lessons.map(({ track, topic, slug, topicNo }, index) => {
+      const next = lessons[index + 1];
+      return {
+        params: { lang, track: track.key, topic: topic.key, lesson: slug },
+        props: { track, topic, topicNo, nextLesson: next?.track.key === track.key
+          ? { href: next.href(lang), title: next.title[lang] }
+          : undefined },
+      };
+    }),
   );
 }
 
 const { lang, track: trackKey, topic: topicKey, lesson: slug } = Astro.params as { lang: Lang; track: string; topic: string; lesson: string };
-const { track, topic, topicNo } = Astro.props;
+const { track, topic, topicNo, nextLesson } = Astro.props;
 const { lesson: L } = getLesson(trackKey, topicKey, slug)!;
 const t = UI[lang];
 const first = L.steps[0];
@@ -38,6 +45,7 @@ const kindLabel = (k: string) => t[`k${k}` as keyof typeof t];
       </div>
     </header>
 
+    <div class="mobile-instruction" id="mobileInstruction"></div>
     <section class="stage floor" aria-label={tr(L.title, lang)}>
       <div class="stage-bar">
         <div class="stats">
@@ -48,11 +56,12 @@ const kindLabel = (k: string) => t[`k${k}` as keyof typeof t];
         <div class="stage-ctl">
           <button class="pill-btn" id="replay"><Icon name="replay" size={14} />{t.replay}</button>
           <button class="pill-btn" id="play"><span class="when-paused"><Icon name="play" size={13} />{t.playShort}</span><span class="when-playing"><Icon name="pause" size={13} />{t.pauseShort}</span></button>
+          <button class="pill-btn icon-only" id="zoomScene" aria-label={t.zoomScene} title={t.zoomScene} aria-haspopup="dialog" aria-controls="sceneDialog"><Icon name="zoom" size={15} /></button>
           <button class="pill-btn icon-only" id="copyLink" aria-label={t.copyLink} title={t.copyLink}><Icon name="link" size={14} /></button>
         </div>
       </div>
       <p class="goal" set:html={L.goal[lang]} />
-      <svg id="scene" role="img" aria-labelledby="stepTitle"></svg>
+      <div class="scene-viewport" id="sceneViewport"><svg id="scene" role="img" aria-labelledby="stepTitle"></svg></div>
       {L.legend && (
         <ul class="legend">
           {L.legend.map((g) => <li class={`lg-${g.cls}`}><i></i>{g.label[lang]}</li>)}
@@ -77,8 +86,29 @@ const kindLabel = (k: string) => t[`k${k}` as keyof typeof t];
     </nav>
   </article>
 
+  <nav class="mobile-stepper" aria-label={t.inLesson}>
+    <button class="btn3d" id="mobilePrev" disabled><Icon name="chevron-left" size={16} />{t.back}</button>
+    <div class="step-picker">
+      <span id="mobileStepLabel" aria-hidden="true">{t.step} 1/{L.steps.length}</span><Icon name="chevron-down" size={14} />
+      <select id="stepSelect" aria-label={t.chooseStep}>
+        {L.steps.map((s, k) => <option value={k}>{t.step} {k + 1}/{L.steps.length} · {s.title[lang]}</option>)}
+      </select>
+    </div>
+    <button class="btn3d primary" id="mobileNext"><span>{t.nextLabel}</span><Icon name="chevron-right" size={16} /></button>
+  </nav>
+
+  <dialog class="scene-dialog" id="sceneDialog" aria-labelledby="sceneDialogTitle">
+    <header class="dialog-head">
+      <h2 id="sceneDialogTitle">{t.zoomScene}</h2>
+      <form method="dialog"><button class="icon-btn" aria-label={t.close}><Icon name="close" /></button></form>
+    </header>
+    <div class="scene-pan floor" id="scenePan" tabindex="0" aria-describedby="zoomHint"></div>
+    <p id="zoomHint">{t.zoomHint}</p>
+  </dialog>
+
   <Fragment slot="aside">
-    <section class="card step-card" aria-live="polite">
+    <section class="card step-card" id="stepCard">
+      <div class="step-content" id="stepContent" aria-live="polite">
       <div class="sc-top">
         <span class="eyebrow">{t.step} <span id="scNo">1</span> / {L.steps.length}</span>
         <span class={`kind k-${first.kind}`} id="scKind">{kindLabel(first.kind)}</span>
@@ -89,16 +119,21 @@ const kindLabel = (k: string) => t[`k${k}` as keyof typeof t];
         <span class="note-ic"><Icon name="bulb" /></span>
         <div><span class="eyebrow">{t.keyIdea}</span><p id="noteText" set:html={first.note?.[lang] ?? ""}></p></div>
       </div>
+      </div>
       <div class="sc-nav">
         <button class="btn3d" id="prev" disabled><Icon name="arrow-left" size={15} />{t.back}</button>
         <button class="btn3d primary" id="next"><span id="nextText">{t.nextLabel}: {L.steps[1]?.title[lang]}</span><Icon name="arrow-right" size={15} /></button>
       </div>
+      <div class="lesson-finish" id="lessonFinish" hidden>
+        <button class="btn3d" id="finishLesson"><Icon name="check" size={15} />{t.finishLesson}</button>
+        <span class="lesson-finished" id="lessonFinished" role="status" hidden><Icon name="check" size={16} />{t.lessonFinished}</span>
+        {nextLesson && <a class="btn3d primary next-lesson" href={nextLesson.href}>
+          <span><small>{t.nextLesson}</small>{nextLesson.title}</span><Icon name="arrow-right" size={15} />
+        </a>}
+      </div>
     </section>
 
-    <section class="card code-card">
-      <header class="card-h"><Icon name="code" />{t.code} {L.codeLang.replace(/\d+$/, "")}<span class="dim mono">{L.time} · {L.memory}</span></header>
-      <pre class="code" id="code"><span class="caret" id="caret"></span>{L.code.map((ln, k) => <span class="ln"><span class="no">{k + 1}</span><Fragment set:html={ln} /></span>)}</pre>
-    </section>
+    <LessonCode lesson={L} lang={lang} />
 
     <section class="card">
       <header class="card-h"><Icon name="target" />{t.practice}</header>
