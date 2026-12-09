@@ -1,6 +1,7 @@
 ---
 import Base from "../../../../layouts/Base.astro";
 import Icon from "../../../../components/Icon.astro";
+import TheoryNote from "../../../../components/TheoryNote.astro";
 import LessonCode from "../../../../components/LessonCode.astro";
 import { allLessons, getLesson, lessonKey } from "../../../../lib/catalog";
 import { UI } from "../../../../lib/i18n";
@@ -37,6 +38,7 @@ const kindLabel = (k: string) => t[`k${k}` as keyof typeof t];
         <p class="crumbs"><a href={`/${lang}/${track.key}/`}>{pad(topicNo)}. {topic.title[lang]}</a><span>/</span><span>{t.lessonOf} {lessonNo} {t.of} {topic.lessons.length}</span></p>
         <h1>{tr(L.title, lang)}</h1>
         <p class="l-sum">{L.summary[lang]}</p>
+        <TheoryNote lang={lang} track={trackKey} topic={topicKey} slug={slug} />
       </div>
       <div class="pills">
         <span class="pill p-time"><Icon name="clock" size={13} />{L.minutes} {t.minutes}</span>

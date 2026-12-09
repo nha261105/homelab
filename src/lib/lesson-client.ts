@@ -154,6 +154,26 @@ export async function initLesson(signal: AbortSignal) {
     }
   }, { signal });
 
+  const theory = document.querySelector<HTMLDialogElement>("#theoryDialog");
+  if (theory) {
+    function openTheory() {
+      player.stop();
+      theory!.showModal();
+    }
+    $("#openTheory").addEventListener("click", openTheory, { signal });
+    const url = new URL(location.href);
+    if (url.searchParams.get("theory") === "1") {
+      openTheory();
+      url.searchParams.delete("theory");
+      history.replaceState(history.state, "", url);
+    }
+    theory.addEventListener("click", (event) => {
+      if (event.target === theory) theory.close();
+      const section = (event.target as Element).closest<HTMLButtonElement>("button[data-section]");
+      if (section) theory.querySelector("#" + CSS.escape(section.dataset.section!))?.scrollIntoView({ block: "start" });
+    }, { signal });
+  }
+
   const zoom = $<HTMLDialogElement>("#sceneDialog");
   const pan = $("#scenePan");
   const svg = $<SVGSVGElement>("#scene");
