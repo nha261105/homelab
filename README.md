@@ -4,7 +4,7 @@ Personal learning site: Competitive Programming, SWE, AI and Papers. Each lesson
 step by step with a moving diagram. Bilingual (Vietnamese / English), light and dark themes.
 
 Stack: Astro 7 + TypeScript, static output. The diagram engine (`src/lib/scene-engine.js`) is hand-written,
-no animation library.
+no animation library. Its shapes and icons live in `src/lib/scene/`; `/dev/shapes` shows all of them.
 
 ## Commands
 

@@ -22,7 +22,7 @@ npm run build    # astro check + static build — must pass before every commit
 ## Rules
 
 - **Only touch what the task names.** For a lesson that is its `.ts` file and its roadmap row.
-  Do not edit `src/lib/scene-engine.js`, layouts, components, styles or `catalog.ts`.
+  Do not edit `src/lib/scene-engine.js`, `src/lib/scene/` (shapes, icons), layouts, components, styles or `catalog.ts`.
   If a lesson needs a new shape or engine feature, stop and say so in your report.
 - Do not add dependencies.
 - Every user-facing string is `{ vi, en }`. Vietnamese first, English of the same length.
@@ -36,7 +36,7 @@ npm run build    # astro check + static build — must pass before every commit
 docs/roadmap/   what to build next (source of truth for the CP course tree)
 docs/           lesson-guide.md
 src/lessons/    one file per lesson
-src/lib/        scene-engine.js (2.5D animation engine), catalog, roadmap parser, i18n, client code
-src/pages/      [lang]/ · [lang]/[track]/ · [lang]/[track]/[topic]/[lesson].astro
+src/lib/        scene-engine.js (2.5D animation engine), scene/ (shapes.js, icons.js — browse at /dev/shapes), catalog, roadmap parser, i18n, client code
+src/pages/      dev/shapes.astro (scene kit) · [lang]/ · [lang]/[track]/ · [lang]/[track]/[topic]/[lesson].astro
 src/styles/     tokens.css (palette, scene classes), shell.css, lesson.css
 ```

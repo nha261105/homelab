@@ -103,6 +103,31 @@ can state its whole picture in one line.
 
 Positions are in world units: `x` = column, `y` = row (a second row at `y: 3`), `z` = height (up is positive).
 
+#### System shapes and icons (SWE, AI — and CP when a node is a thing, not a value)
+
+Shapes live in `src/lib/scene/shapes.js`, icons in `src/lib/scene/icons.js`. **Open `/dev/shapes`** (on `npm run dev`)
+to see every shape and icon in every state before choosing.
+
+| Shape | Use |
+|---|---|
+| `entity({ icon, title, label, sub })` | a system part: app, gateway, broker, worker, model. `title` = role in caps, `label` = its name/value |
+| `cache()` `server()` `shield()` `model()` | shortcuts for `entity` with the icon and title set |
+| `db({ title, label, sub })` | database, vector store |
+| `browser({ label })` | the client |
+| `doc({ title, label })` | payload, file, log line, prompt |
+| `queue({ title, label, slots })` | queue / buffer |
+| `lane({ title, label, w })` | a timeline or swimlane row |
+| `bar({ maxW, label })` + prop `w` | a measured amount (latency, recall, cost); tween `w` |
+| `tile({ icon, label })` | small items shown several at once: users, tokens, chunks, keys |
+| `packet({ text, icon })` | what travels on a link: `{ follow: "linkId", at: 0.55, from: { at: 0.15, o: 0 } }` |
+
+Icons are named by what they are (`db`, `queue`, `balancer`, `gateway`, `token`, `chunk`, `prompt`, `vector`, `eval`…);
+aliases such as `cache` → `zap` work too. Need one that is missing? Add it to `icons.js` (24 grid, a `duotone` fill layer
++ an `ink` outline layer, no colours) in its own `feat:` commit.
+
+**Rule:** in SWE and AI lessons a system part is never a plain `block`/`pill` with a name in it.
+`block` and `pill` stay for values: numbers, cells, sums, verdicts.
+
 ### Entry keys
 
 | Key | Meaning |
