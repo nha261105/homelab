@@ -15,6 +15,12 @@
  *   scene.state({ c0: { cls: "cell is-ptr" }, arc: { p: 1, from: { p: 0 }, delay: 280 } });
  */
 
+import { shapes } from "./scene/shapes.js";
+import { ICONS, ICON_GROUPS, ICON_ALIASES } from "./scene/icons.js";
+
+// shapes and icons live in ./scene/ — re-exported so `import { shapes } from "./scene-engine.js"` keeps working
+export { shapes, ICONS, ICON_GROUPS, ICON_ALIASES };
+
 const NS = "http://www.w3.org/2000/svg";
 
 /** Easing curves. `back` overshoots a little, `drop` accelerates like gravity. */
@@ -50,7 +56,6 @@ const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
 const lerp = (a, b, t) => a + (b - a) * t;
 const r2 = (v) => Math.round(v * 100) / 100;
 const NO_OFF = { dx: 0, dz: 0, sx: 1, sy: 1, s: 1 };
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 export const prefersReducedMotion = () => {
   try {
@@ -70,63 +75,6 @@ function numeric(obj) {
   for (const k in obj) if (typeof obj[k] === "number") out[k] = obj[k];
   return out;
 }
-
-/**
- * Shape builders. Each returns { kind, html, box, ... } where box = [x0, y0, x1, y1]
- * relative to the anchor (used by camera fitting and links).
- * Colours are never set here: style them in CSS through the `kind` class and node classes.
- */
-export const shapes = {
-  /** A value cell with a little extruded side for depth. `sub` is a small caption under it (e.g. the index). */
-  block({ w = 54, h = 54, depth = 6, r = 10, label = "", sub = null } = {}) {
-    return {
-      kind: "hl-block",
-      box: [-w / 2, -(h + depth), w / 2, sub === null ? 0 : 24],
-      shadowW: w,
-      html:
-        `<rect class="side" x="${-w / 2}" y="${-h}" width="${w}" height="${h}" rx="${r}"/>` +
-        `<rect class="face" x="${-w / 2}" y="${-(h + depth)}" width="${w}" height="${h}" rx="${r}"/>` +
-        `<text class="label" x="0" y="${-(depth + h / 2)}" text-anchor="middle" dominant-baseline="central">${esc(label)}</text>` +
-        (sub === null ? "" : `<text class="sub" x="0" y="16" text-anchor="middle" dominant-baseline="central">${esc(sub)}</text>`),
-    };
-  },
-  /** A label that sizes itself to its text. Good for sums, notes, verdicts. */
-  pill({ text = "", h = 26, pad = 11 } = {}) {
-    return {
-      kind: "hl-pill",
-      box: [-40, -h, 40, 0],
-      autoWidth: { h, pad },
-      html:
-        `<rect class="bg" x="-40" y="${-h}" width="80" height="${h}" rx="${h / 2}"/>` +
-        `<text class="label" x="0" y="${-h / 2}" text-anchor="middle" dominant-baseline="central">${esc(text)}</text>`,
-    };
-  },
-  /** An upward arrow with a name tag: l, r, i, j, head, top… Anchor = arrow tip. */
-  pointer({ text = "" } = {}) {
-    return {
-      kind: "hl-pointer",
-      box: [-16, 0, 16, 34],
-      html:
-        `<path class="tip" d="M0 0 L7 9 L-7 9 Z"/>` +
-        `<rect class="bg" x="-14" y="11" width="28" height="22" rx="6"/>` +
-        `<text class="label" x="0" y="22" text-anchor="middle" dominant-baseline="central">${esc(text)}</text>`,
-    };
-  },
-  /** A window / range highlight whose width tweens through the `w` prop (px). */
-  frame({ h = 76, top = -68, r = 14 } = {}) {
-    return {
-      kind: "hl-frame",
-      box: null,
-      html: `<rect class="bg" y="${top}" height="${h}" rx="${r}"/>`,
-      draw(g, p) {
-        const rect = g.firstElementChild;
-        const w = Math.max(0, p.w ?? 0);
-        rect.setAttribute("x", r2(-w / 2));
-        rect.setAttribute("width", r2(w));
-      },
-    };
-  },
-};
 
 /**
  * Create a scene inside an <svg>.
@@ -178,22 +126,26 @@ export function createScene(svg, options = {}) {
     n.g.setAttribute("class", `hl-node ${n.shape.kind || ""} ${c}`.trim());
   }
   function fitPill(n) {
-    const { h, pad } = n.shape.autoWidth;
-    const t = n.g.querySelector("text");
+    const { h, pad, iconW = 0, depth = 0 } = n.shape.autoWidth;
+    const t = n.g.querySelector("text.label") || n.g.querySelector("text");
     let w = 0;
     try { w = t.getComputedTextLength(); } catch { w = 0; }
     if (!w) w = String(t.textContent).length * 7.4;
-    w += pad * 2;
-    const rect = n.g.querySelector("rect");
-    rect.setAttribute("x", r2(-w / 2));
-    rect.setAttribute("width", r2(w));
-    n.shape.box = [-w / 2, -h, w / 2, 0];
+    w += pad * 2 + iconW;
+    for (const rect of n.g.querySelectorAll("rect.bg, rect.side")) {
+      rect.setAttribute("x", r2(-w / 2));
+      rect.setAttribute("width", r2(w));
+    }
+    if (iconW && t) t.setAttribute("x", r2(iconW / 2));
+    const iconG = n.g.querySelector(".pk-ic");
+    if (iconG) iconG.setAttribute("transform", `translate(${r2(-w / 2 + pad - 2)} ${r2(-(depth + h / 2 + 7))}) scale(0.583)`);
+    n.shape.box = [-w / 2, -(h + depth), w / 2, 0];
   }
-  function setText(n, s) {
-    const t = n.g.querySelector("text");
+  function setText(n, s, cls = "label") {
+    const t = n.g.querySelector(`text.${cls}`) || (cls === "label" ? n.g.querySelector("text") : null);
     if (!t) return;
     t.textContent = String(s);
-    if (n.shape.autoWidth) fitPill(n);
+    if (cls === "label" && n.shape.autoWidth) fitPill(n);
   }
   function addFx(n, f, at) {
     const spec = typeof f === "string" ? { type: f } : f;
@@ -213,6 +165,7 @@ export function createScene(svg, options = {}) {
     const props = { x: 0, y: 0, z: 0, s: 1, o: 1, r: 0, ...numeric(spec) };
     const n = blank(id, "node", g, shape, props, spec.cls || "");
     n.follow = spec.follow || null;
+    n.baseFollow = n.follow;
     if (spec.shadow) {
       n.shadow = el("ellipse", { class: "hl-shadow", rx: r2((shape.shadowW ?? 40) * 0.46), ry: 5 });
       layers.shadows.append(n.shadow);
@@ -246,11 +199,13 @@ export function createScene(svg, options = {}) {
    * Apply one entry to a node.
    * entry: { ...numeric targets, cls, text, fx, bob, ends, from, delay, dur, ease, arc, land }
    */
-  function applyEntry(n, e, { fast, t0, base, defaultCls }) {
-    const { cls, text, fx, bob = 0, ends, from, delay = 0, dur = 560, ease: ez = "inOut", arc = 0, land, ...rest } = e;
+  function applyEntry(n, e, { fast, t0, base, defaultCls, baseFollow }) {
+    const { cls, text, sub, follow, fx, bob = 0, ends, from, delay = 0, dur = 560, ease: ez = "inOut", arc = 0, land, ...rest } = e;
     const target = { ...base, ...numeric(rest) };
     const nextCls = cls === undefined ? defaultCls : cls;
     if (ends) n.ends = ends;
+    if (follow !== undefined) n.follow = follow;
+    else if (baseFollow !== undefined) n.follow = baseFollow;
     n.pending = [];
     n.fx = [];
     if (fast) {
@@ -260,6 +215,7 @@ export function createScene(svg, options = {}) {
       n.bob.now = 0;
       setCls(n, nextCls);
       if (text !== undefined) setText(n, text);
+      if (sub !== undefined) setText(n, sub, "sub");
       return;
     }
     if (from) Object.assign(n.props, numeric(from));
@@ -267,8 +223,15 @@ export function createScene(svg, options = {}) {
     n.tween = changed
       ? { from: { ...n.props }, to: target, start: t0 + delay, dur: Math.max(1, dur), ease: ease[ez] || ease.inOut, arc, land: land ?? arc > 0 }
       : null;
-    if (nextCls !== n.cls || text !== undefined) {
-      n.pending.push({ at: t0 + delay, run: () => { setCls(n, nextCls); if (text !== undefined) setText(n, text); } });
+    if (nextCls !== n.cls || text !== undefined || sub !== undefined) {
+      n.pending.push({
+        at: t0 + delay,
+        run: () => {
+          setCls(n, nextCls);
+          if (text !== undefined) setText(n, text);
+          if (sub !== undefined) setText(n, sub, "sub");
+        },
+      });
     }
     if (fx) for (const f of [].concat(fx)) addFx(n, f, t0 + delay);
     n.bob.amp = bob;
@@ -284,7 +247,7 @@ export function createScene(svg, options = {}) {
     const fast = !animate || prefersReducedMotion();
     const t0 = now();
     for (const n of nodes.values()) {
-      applyEntry(n, map[n.id] || {}, { fast, t0, base: n.base, defaultCls: n.baseCls });
+      applyEntry(n, map[n.id] || {}, { fast, t0, base: n.base, defaultCls: n.baseCls, baseFollow: n.baseFollow });
     }
     if (fit) camera(fitBox(fit), { animate: !fast });
     if (fast) renderAll();
@@ -392,13 +355,21 @@ export function createScene(svg, options = {}) {
       n.head.style.opacity = String(r2(clamp01((n.props.p - 0.85) / 0.15)));
     }
     n.mid = [0.25 * x1 + 0.5 * cx + 0.25 * x2, 0.25 * y1 + 0.5 * cy + 0.25 * y2];
+    n.q = [x1, y1, cx, cy, x2, y2];
   }
   function drawFollower(n) {
     const L = nodes.get(n.follow);
     if (!L) return;
     const p = n.props, off = n.off || NO_OFF, sc = p.s * off.s;
-    const [mx, my] = L.mid;
-    n.g.setAttribute("transform", `translate(${r2(mx + off.dx)} ${r2(my - 6 - off.dz * o.unit)}) scale(${r2(sc * off.sx)} ${r2(sc * off.sy)})`);
+    let [mx, my] = L.mid;
+    if (typeof p.at === "number" && L.q) {
+      const t = clamp01(p.at), u = 1 - t;
+      const [x1, y1, cx, cy, x2, y2] = L.q;
+      mx = u * u * x1 + 2 * u * t * cx + t * t * x2;
+      my = u * u * y1 + 2 * u * t * cy + t * t * y2;
+    }
+    const lift = n.shape.kind === "hl-packet" ? -14 : 6;
+    n.g.setAttribute("transform", `translate(${r2(mx + off.dx)} ${r2(my - lift - off.dz * o.unit)}) scale(${r2(sc * off.sx)} ${r2(sc * off.sy)})`);
     n.g.style.opacity = String(r2(clamp01(p.o)));
   }
   function renderAll() {

@@ -1,0 +1,157 @@
+---
+/* Scene kit: every icon and shape the scene engine offers, in every node state.
+   Not linked from the site — a reference for whoever writes a lesson (people and agents). */
+import Base from "../../layouts/Base.astro";
+import { ICON_GROUPS, ICON_ALIASES } from "../../lib/scene/icons.js";
+
+const groups: Record<string, string> = {
+  infra: "Hạ tầng · Infra",
+  security: "Bảo mật & người dùng · Security & users",
+  data: "Dữ liệu & code · Data & code",
+  ai: "AI",
+  status: "Trạng thái · Status",
+};
+const aliasesOf = (name: string) =>
+  Object.entries(ICON_ALIASES).filter(([, n]) => n === name).map(([a]) => a);
+const states = ["", "is-active", "is-good", "is-warn", "is-bad", "is-out"];
+
+/** Shape demos: rendered client-side by the real engine. `call` is shown as-is. */
+const demos: { id: string; call: string; use: string }[] = [
+  { id: "block", call: `shapes.block({ label: 42, sub: "i=0" })`, use: "Ô giá trị: mảng, DP, số" },
+  { id: "pill", call: `shapes.pill({ text: "sum = 9" })`, use: "Nhãn tự co giãn: tổng, kết luận" },
+  { id: "pointer", call: `shapes.pointer({ text: "i" })`, use: "Con trỏ chỉ lên một ô" },
+  { id: "entity", call: `shapes.entity({ icon: "server", title: "APP", label: "orders-api" })`, use: "Thành phần hệ thống, đổi icon tuỳ vai trò" },
+  { id: "broker", call: `shapes.entity({ icon: "queue", title: "BROKER", label: "orders" })`, use: "Ví dụ: message broker" },
+  { id: "gateway", call: `shapes.entity({ icon: "gateway", title: "GATEWAY", label: "/api/*" })`, use: "Ví dụ: API gateway, reverse proxy" },
+  { id: "cache", call: `shapes.cache({ label: "sku42: 120" })`, use: "= entity({ icon: \"zap\", title: \"CACHE\" })" },
+  { id: "model", call: `shapes.model({ label: "gpt-small" })`, use: "= entity({ icon: \"sparkles\", title: \"MODEL\" })" },
+  { id: "shield", call: `shapes.shield({ label: "auth" })`, use: "= entity({ icon: \"shield\", title: \"GUARD\" })" },
+  { id: "db", call: `shapes.db({ label: "orders", sub: "reads: 1" })`, use: "Database, vector store" },
+  { id: "browser", call: `shapes.browser({ label: "GET /cart" })`, use: "Client / trình duyệt" },
+  { id: "doc", call: `shapes.doc({ title: "JSON", label: "{ id: 7 }" })`, use: "Payload, file, log, prompt" },
+  { id: "queue", call: `shapes.queue({ title: "QUEUE", label: "m1 m2 m3", slots: 3 })`, use: "Hàng đợi / buffer có ô" },
+  { id: "lane", call: `shapes.lane({ title: "worker", label: "t=0 → t=3" })`, use: "Làn thời gian / swimlane" },
+  { id: "bar", call: `shapes.bar({ maxW: 180, label: "p95 = 240ms" }) + prop w`, use: "Một lượng đo được, w tween được" },
+  { id: "tile-user", call: `shapes.tile({ icon: "user", label: "alice" })`, use: "Vật nhỏ, nhiều cái: user, token, chunk" },
+  { id: "tile-token", call: `shapes.tile({ icon: "token", label: "JWT" })`, use: "" },
+  { id: "tile-chunk", call: `shapes.tile({ icon: "chunk", label: "chunk 3" })`, use: "" },
+  { id: "packet", call: `shapes.packet({ text: "GET /orders", icon: "zap" })`, use: "Vật di chuyển theo link (follow + at)" },
+];
+---
+<Base lang="vi" title="Scene kit — HomeLab" showSidebar={false}>
+  <div class="kit" id="kit">
+    <header class="card kit-head">
+      <h1>Scene kit</h1>
+      <p>Mọi icon và shape của scene engine. Gọi trong <code>setup(scene, shapes)</code> của bài; màu đổi theo class trạng thái, không đặt màu trong JS.
+        Nguồn: <code>src/lib/scene/icons.js</code>, <code>src/lib/scene/shapes.js</code>.</p>
+      <div class="kit-states" role="group" aria-label="Node state">
+        {states.map((s, i) => <button type="button" class={`pill-btn${i === 0 ? " on" : ""}`} data-state={s}>{s || "base"}</button>)}
+      </div>
+    </header>
+
+    <section class="card">
+      <h2>Shapes</h2>
+      <div class="kit-shapes" data-state-root>
+        {demos.map((d) => (
+          <figure class="kit-shape">
+            <div class="kit-stage floor"><svg data-demo={d.id} aria-hidden="true"></svg></div>
+            <figcaption><code>{d.call}</code>{d.use && <span>{d.use}</span>}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Icons <small>— dùng qua <code>icon: "name"</code> của entity / tile / packet</small></h2>
+      {Object.entries(ICON_GROUPS).map(([g, icons]) => (
+        <>
+          <h3>{groups[g] ?? g}</h3>
+          <ul class="kit-icons" data-state-root>
+            {Object.entries(icons).map(([name, markup]) => (
+              <li>
+                <svg viewBox="-2 -2 28 28" width="40" height="40" aria-hidden="true"><g class="hl-ic" set:html={markup} /></svg>
+                <code>{name}</code>
+                {aliasesOf(name).length > 0 && <small>{aliasesOf(name).join(" · ")}</small>}
+              </li>
+            ))}
+          </ul>
+        </>
+      ))}
+    </section>
+  </div>
+</Base>
+
+<script>
+  import { createScene, shapes } from "../../lib/scene-engine.js";
+  import { onEveryPage } from "../../lib/page";
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const S = shapes as any; // lessons receive shapes untyped too
+
+  const build: Record<string, () => { shape: unknown; w?: number }> = {
+    block: () => ({ shape: S.block({ label: 42, sub: "i=0" }) }),
+    pill: () => ({ shape: S.pill({ text: "sum = 9" }) }),
+    pointer: () => ({ shape: S.pointer({ text: "i" }) }),
+    entity: () => ({ shape: S.entity({ icon: "server", title: "APP", label: "orders-api" }) }),
+    broker: () => ({ shape: S.entity({ icon: "queue", title: "BROKER", label: "orders" }) }),
+    gateway: () => ({ shape: S.entity({ icon: "gateway", title: "GATEWAY", label: "/api/*" }) }),
+    cache: () => ({ shape: S.cache({ label: "sku42: 120" }) }),
+    model: () => ({ shape: S.model({ label: "gpt-small" }) }),
+    shield: () => ({ shape: S.shield({ label: "auth" }) }),
+    db: () => ({ shape: S.db({ label: "orders", sub: "reads: 1" }) }),
+    browser: () => ({ shape: S.browser({ label: "GET /cart" }) }),
+    doc: () => ({ shape: S.doc({ title: "JSON", label: "{ id: 7 }" }) }),
+    queue: () => ({ shape: S.queue({ title: "QUEUE", label: "m1 m2 m3", slots: 3 }) }),
+    lane: () => ({ shape: S.lane({ w: 300, title: "worker", label: "t=0 → t=3" }) }),
+    bar: () => ({ shape: S.bar({ maxW: 180, label: "p95 = 240ms" }), w: 120 }),
+    "tile-user": () => ({ shape: S.tile({ icon: "user", label: "alice" }) }),
+    "tile-token": () => ({ shape: S.tile({ icon: "token", label: "JWT" }) }),
+    "tile-chunk": () => ({ shape: S.tile({ icon: "chunk", label: "chunk 3" }) }),
+    packet: () => ({ shape: S.packet({ text: "GET /orders", icon: "zap" }) }),
+  };
+
+  onEveryPage("kit", (signal) => {
+    const kit = document.getElementById("kit");
+    if (!kit) return;
+    for (const svg of kit.querySelectorAll<SVGSVGElement>("svg[data-demo]")) {
+      const make = build[svg.dataset.demo!];
+      if (!make) continue;
+      const { shape, w } = make();
+      const scene = createScene(svg, { unit: 62, origin: [0, 0], pad: 22 });
+      scene.add("n", { shape, x: 0, shadow: svg.dataset.demo !== "pointer", ...(w ? { w } : {}) });
+      scene.state({}, { animate: false, fit: "all" });
+      signal.addEventListener("abort", () => scene.destroy(), { once: true });
+    }
+    const roots = kit.querySelectorAll<HTMLElement>("[data-state-root]");
+    const btns = kit.querySelectorAll<HTMLButtonElement>("[data-state]");
+    for (const b of btns) {
+      b.addEventListener("click", () => {
+        const s = b.dataset.state!;
+        for (const r of roots) for (const c of ["is-active", "is-good", "is-warn", "is-bad", "is-out"]) r.classList.toggle(c, c === s);
+        for (const o of btns) o.classList.toggle("on", o === b);
+      }, { signal });
+    }
+  });
+</script>
+
+<style>
+  .kit { display: grid; gap: 16px; padding: 16px; max-width: 1240px; margin: 0 auto; }
+  .kit .card { padding: 18px 20px; }
+  .kit h1 { margin: 0 0 6px; font-size: 26px; }
+  .kit h2 { margin: 0 0 14px; font-size: 17px; }
+  .kit h2 small { font-weight: 400; color: var(--dim); font-size: 12.5px; }
+  .kit h3 { margin: 18px 0 8px; font: 600 12px var(--font-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--dim); }
+  .kit p { margin: 0; color: var(--dim); line-height: 1.55; }
+  .kit-states { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .kit-states .on { outline: 2px solid var(--acc); outline-offset: 1px; }
+  .kit-shapes { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+  .kit-shape { margin: 0; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; background: var(--panel); }
+  .kit-stage { height: 150px; background: var(--bg); }
+  .kit-stage svg { display: block; width: 100%; height: 100%; }
+  .kit-shape figcaption { display: grid; gap: 4px; padding: 8px 10px; font-size: 12px; color: var(--dim); border-top: 1px solid var(--line); }
+  .kit-shape figcaption code { font: 500 11px var(--font-mono); color: var(--fg); overflow-wrap: anywhere; }
+  .kit-icons { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+  .kit-icons li { display: grid; justify-items: center; gap: 4px; padding: 10px 6px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--panel); text-align: center; }
+  .kit-icons code { font: 600 11.5px var(--font-mono); color: var(--fg); }
+  .kit-icons small { font: 10.5px var(--font-mono); color: var(--dim); }
+</style>

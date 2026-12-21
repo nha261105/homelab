@@ -82,23 +82,92 @@
 .hl-block .side { fill: var(--cell-side); transition: fill .3s; }
 .hl-block .label { font: 700 19px var(--font-mono); fill: var(--fg); transition: fill .3s; }
 .hl-block .sub { font: 500 10.5px var(--font-mono); fill: var(--dim); }
+
+/* 2.5D duotone entity & system shapes */
+.hl-db .face, .hl-tile .face, .hl-browser .face, .hl-entity .face, .hl-doc .face, .hl-queue .face, .hl-lane .face, .hl-bar .face {
+  fill: var(--cell); stroke: var(--cell-side); stroke-width: 2; transition: fill .3s, stroke .3s;
+}
+.hl-db .side, .hl-tile .side, .hl-browser .side, .hl-entity .side, .hl-doc .side, .hl-queue .side, .hl-lane .side, .hl-bar .side, .hl-packet .side {
+  fill: var(--cell-side); transition: fill .3s;
+}
+.hl-db .cap, .hl-browser .cap, .hl-entity .cap, .hl-doc .cap, .hl-queue .cap, .hl-lane .cap {
+  fill: var(--panel-2); stroke: var(--cell-side); stroke-width: 1.5; transition: fill .3s, stroke .3s;
+}
+.hl-entity .badge-side { fill: var(--cell-side); opacity: .7; transition: fill .3s; }
+.hl-browser .win-dot { fill: var(--dim); opacity: .55; transition: fill .3s; }
+.hl-bar .track { fill: var(--panel-2); stroke: var(--line); stroke-width: 1.5; }
+.hl-ic .duotone { fill: var(--acc-soft); stroke: none; transition: fill .3s; }
+.hl-ic .ink { fill: none; stroke: var(--acc); stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; transition: stroke .3s; }
+.ink-soft { fill: none; stroke: var(--cell-side); stroke-width: 1.5; stroke-linecap: round; transition: stroke .3s; }
+.hl-db .title, .hl-browser .title, .hl-entity .title, .hl-doc .title, .hl-queue .title, .hl-lane .title {
+  font: 700 10.5px var(--font-mono); letter-spacing: .04em; fill: var(--dim); transition: fill .3s;
+}
+.hl-db .label, .hl-tile .label, .hl-browser .label, .hl-entity .label, .hl-doc .label, .hl-queue .label, .hl-lane .label, .hl-bar .label {
+  font: 700 13.5px var(--font-mono); fill: var(--fg); transition: fill .3s;
+}
+.hl-db .sub, .hl-tile .sub, .hl-browser .sub, .hl-entity .sub, .hl-doc .sub, .hl-queue .sub, .hl-lane .sub, .hl-bar .sub {
+  font: 600 10.5px var(--font-mono); fill: var(--dim); transition: fill .3s;
+}
+.hl-lane .face { fill: var(--panel); }
+
 .hl-pill .bg { fill: var(--panel); stroke: var(--cell-side); stroke-width: 1.2; }
 .hl-pill .label { font: 700 12.5px var(--font-mono); fill: var(--fg); }
+.hl-packet .bg { fill: var(--panel); stroke: var(--cell-side); stroke-width: 1.6; transition: fill .3s, stroke .3s; }
+.hl-packet .label { font: 700 12px var(--font-mono); fill: var(--fg); transition: fill .3s; }
 .hl-pointer .tip, .hl-pointer .bg { fill: var(--acc-solid); }
 .hl-pointer .label { font: 700 12.5px var(--font-mono); fill: var(--on-acc); }
 .hl-frame .bg { fill: var(--acc-soft); stroke: var(--acc); stroke-width: 2; stroke-dasharray: 6 5; transition: fill .3s, stroke .3s; }
 .hl-link path { fill: none; stroke: var(--acc); stroke-width: 2.2; stroke-linecap: round; transition: stroke .3s; }
 
 /* state classes shared by every track */
-.is-active .face { fill: var(--acc-soft); stroke: var(--acc); }
-.is-active .side { fill: var(--acc); }
-.is-active .label { fill: var(--acc); }
-.is-bad .face { fill: var(--wa-soft); stroke: var(--wa); } .is-bad .label { fill: var(--wa); } .is-bad .side { fill: var(--wa); }
-.is-out .face { fill: var(--bg); stroke: var(--dim); stroke-dasharray: 5 4; } .is-out .side { fill: var(--line); } .is-out .label { fill: var(--dim); }
-.is-good .face { fill: var(--ac-soft); stroke: var(--ac); } .is-good .side { fill: var(--ac); } .is-good .label { fill: var(--ac); }
+.is-active .face, .is-active .bg { fill: var(--acc-soft); stroke: var(--acc); }
+.is-active .side, .is-active .badge-side { fill: var(--acc); }
+.is-active .cap { fill: color-mix(in srgb, var(--acc) 18%, var(--cell)); stroke: var(--acc); }
+.is-active .hl-ic .duotone { fill: color-mix(in srgb, var(--acc) 26%, var(--cell)); }
+.is-active .hl-ic .ink { stroke: var(--acc); }
+.is-active .ink-soft { stroke: color-mix(in srgb, var(--acc) 55%, var(--cell)); }
+.is-active .win-dot { fill: var(--acc); opacity: .75; }
+.is-active .title, .is-active .label { fill: var(--acc); }
+
+.is-bad .face, .is-bad .bg { fill: var(--wa-soft); stroke: var(--wa); }
+.is-bad .side, .is-bad .badge-side { fill: var(--wa); }
+.is-bad .cap { fill: color-mix(in srgb, var(--wa) 18%, var(--cell)); stroke: var(--wa); }
+.is-bad .hl-ic .duotone { fill: color-mix(in srgb, var(--wa) 26%, var(--cell)); }
+.is-bad .hl-ic .ink { stroke: var(--wa); }
+.is-bad .ink-soft { stroke: color-mix(in srgb, var(--wa) 55%, var(--cell)); }
+.is-bad .win-dot { fill: var(--wa); opacity: .75; }
+.is-bad .title, .is-bad .label { fill: var(--wa); }
+
+.is-warn .face, .is-warn .bg { fill: var(--tle-soft); stroke: var(--tle); }
+.is-warn .side, .is-warn .badge-side { fill: var(--tle); }
+.is-warn .cap { fill: color-mix(in srgb, var(--tle) 18%, var(--cell)); stroke: var(--tle); }
+.is-warn .hl-ic .duotone { fill: color-mix(in srgb, var(--tle) 26%, var(--cell)); }
+.is-warn .hl-ic .ink { stroke: var(--tle); }
+.is-warn .ink-soft { stroke: color-mix(in srgb, var(--tle) 55%, var(--cell)); }
+.is-warn .win-dot { fill: var(--tle); opacity: .75; }
+.is-warn .title, .is-warn .label { fill: var(--tle); }
+
+.is-out .face, .is-out .bg { fill: var(--bg); stroke: var(--dim); stroke-dasharray: 5 4; }
+.is-out .side, .is-out .badge-side { fill: var(--line); }
+.is-out .cap { fill: var(--bg); stroke: var(--line); }
+.is-out .hl-ic .duotone { fill: var(--panel-2); }
+.is-out .hl-ic .ink, .is-out .ink-soft { stroke: var(--dim); }
+.is-out .title, .is-out .label { fill: var(--dim); }
+
+.is-good .face, .is-good .bg { fill: var(--ac-soft); stroke: var(--ac); }
+.is-good .side, .is-good .badge-side { fill: var(--ac); }
+.is-good .cap { fill: color-mix(in srgb, var(--ac) 18%, var(--cell)); stroke: var(--ac); }
+.is-good .hl-ic .duotone { fill: color-mix(in srgb, var(--ac) 26%, var(--cell)); }
+.is-good .hl-ic .ink { stroke: var(--ac); }
+.is-good .ink-soft { stroke: color-mix(in srgb, var(--ac) 55%, var(--cell)); }
+.is-good .win-dot { fill: var(--ac); opacity: .75; }
+.is-good .title, .is-good .label { fill: var(--ac); }
+
 .hl-frame.is-good .bg { fill: var(--ac-soft); stroke: var(--ac); }
 .hl-frame.is-bad .bg { fill: var(--wa-soft); stroke: var(--wa); }
 .hl-link .hl-arrow { fill: var(--acc); stroke: none; transition: fill .3s; }
 .hl-link.v-gt path { stroke: var(--wa); } .hl-link.v-lt path { stroke: var(--tle); } .hl-link.v-eq path { stroke: var(--ac); }
 .hl-link.v-gt .hl-arrow { fill: var(--wa); } .hl-link.v-lt .hl-arrow { fill: var(--tle); } .hl-link.v-eq .hl-arrow { fill: var(--ac); }
-.hl-pill.v-gt .label { fill: var(--wa); } .hl-pill.v-lt .label { fill: var(--tle); } .hl-pill.v-eq .label { fill: var(--ac); }
+.hl-pill.v-gt .label, .hl-packet.v-gt .label { fill: var(--wa); }
+.hl-pill.v-lt .label, .hl-packet.v-lt .label { fill: var(--tle); }
+.hl-pill.v-eq .label, .hl-packet.v-eq .label { fill: var(--ac); }
