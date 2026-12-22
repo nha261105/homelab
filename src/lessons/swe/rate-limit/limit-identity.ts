@@ -26,6 +26,11 @@ export const lesson: Lesson = {
     { src: "Redis", name: "Build 5 Rate Limiters with Redis", lv: "★☆☆", url: "https://redis.io/tutorials/howtos/ratelimiting/" },
   ],
   sceneOptions: { unit: 62 },
+  entrance: ["n0", "n1", "n2", "n3", "n4"],
+  legend: [
+    { cls: "acc", label: { vi: "đang xét", en: "in focus" } },
+    { cls: "ac", label: { vi: "được chấp nhận", en: "accepted" } },
+  ],
   steps: [
     {
       title: { vi: "Hai user chung địa chỉ", en: "Two users share an address" }, kind: "problem",
@@ -92,13 +97,13 @@ export const lesson: Lesson = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function setup(scene: any, shapes: any) {
-  scene.add("n0", { shape: shapes.block({ label: "Shared IP", w: 106, h: 38 }), x: 0, y: 0, shadow: true });
-  scene.add("n1", { shape: shapes.block({ label: "IP bucket", w: 106, h: 38 }), x: -1.58, y: 2.55, shadow: true });
-  scene.add("n2", { shape: shapes.block({ label: "Account key", w: 126, h: 38 }), x: 1.58, y: 2.55, shadow: true });
-  scene.add("n3", { shape: shapes.block({ label: "2 vs 0 errors", w: 146, h: 38 }), x: -1.58, y: 5.1, shadow: true });
-  scene.add("n4", { shape: shapes.block({ label: "Layered limits", w: 156, h: 38 }), x: 1.58, y: 5.1, shadow: true });
-  scene.link("edge01", { from: "n0", to: "n1", anchor: "center", arrow: true, bend: 0 });
-  scene.link("edge02", { from: "n0", to: "n2", anchor: "center", arrow: true, bend: 0 });
-  scene.link("edge13", { from: "n1", to: "n3", anchor: "center", arrow: true, bend: 0 });
-  scene.link("edge24", { from: "n2", to: "n4", anchor: "center", arrow: true, bend: 0 });
+  scene.add("n0", { shape: shapes.browser({ title: "CLIENTS", label: "Alice + Bob", sub: "same IP" }), x: -3.6, y: 0, shadow: true });
+  scene.add("n1", { shape: shapes.entity({ icon: "shield", title: "LIMITER", label: "Shared IP", sub: "2 per key" }), x: 0, y: 0, shadow: true });
+  scene.add("n2", { shape: shapes.entity({ icon: "key", title: "LIMITER", label: "Account ID", sub: "2 per user" }), x: 0, y: 5.5, shadow: true });
+  scene.add("n3", { shape: shapes.doc({ title: "OUTCOME", label: "2 vs 0 errors", sub: "Bob's 429s" }), x: 3.6, y: 0, shadow: true });
+  scene.add("n4", { shape: shapes.entity({ icon: "gateway", title: "GATEWAY", label: "global + user", sub: "layered limits" }), x: 3.6, y: 5.5, shadow: true });
+  scene.link("edge01", { from: "n0", to: "n1", anchor: "center", arrow: true, bend: 0.12 });
+  scene.link("edge02", { from: "n0", to: "n2", anchor: "center", arrow: true, bend: -0.12 });
+  scene.link("edge13", { from: "n1", to: "n3", anchor: "center", arrow: true, bend: 0.08 });
+  scene.link("edge24", { from: "n2", to: "n4", anchor: "center", arrow: true, bend: -0.08 });
 }

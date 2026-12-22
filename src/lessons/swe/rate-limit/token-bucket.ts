@@ -24,6 +24,12 @@ export const lesson: Lesson = {
     { src: "Redis", name: "Build 5 Rate Limiters with Redis", lv: "★☆☆", url: "https://redis.io/tutorials/howtos/ratelimiting/" },
   ],
   sceneOptions: { unit: 62 },
+  entrance: ["n0", "n1", "n2", "n3", "n4"],
+  legend: [
+    { cls: "acc", label: { vi: "đang xét", en: "in focus" } },
+    { cls: "ac", label: { vi: "được chấp nhận", en: "accepted" } },
+    { cls: "wa", label: { vi: "bị từ chối", en: "rejected" } },
+  ],
   steps: [
     {
       title: { vi: "Chọn sức chứa và refill", en: "Set capacity and refill" }, kind: "problem",
@@ -54,7 +60,7 @@ export const lesson: Lesson = {
       body: { vi: "Lượt thứ tư ở cùng thời điểm thấy 0 token và nhận 429.", en: "The fourth request at the same instant sees zero tokens and receives 429." },
       lines: [5], watch: { state: "429" }, verdict: "run", fit: "all",
       scene: {
-        n2: { cls: "is-active" },
+        n2: { cls: "is-bad" },
         n3: { o: 0.58 },
         n4: { o: 0.58 },
         edge01: { p: 1 },
@@ -90,13 +96,13 @@ export const lesson: Lesson = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function setup(scene: any, shapes: any) {
-  scene.add("n0", { shape: shapes.block({ label: "Bucket 3", w: 96, h: 38 }), x: -1.58, y: 0, shadow: true });
-  scene.add("n1", { shape: shapes.block({ label: "3 allowed", w: 106, h: 38 }), x: 1.58, y: 0, shadow: true });
-  scene.add("n2", { shape: shapes.block({ label: "429", w: 64, h: 38 }), x: 1.58, y: 2.55, shadow: true });
-  scene.add("n3", { shape: shapes.block({ label: "t=1 → 200", w: 106, h: 38 }), x: -1.58, y: 2.55, shadow: true });
-  scene.add("n4", { shape: shapes.block({ label: "Atomic update", w: 146, h: 38 }), x: 0, y: 5.05, shadow: true });
-  scene.link("edge01", { from: "n0", to: "n1", anchor: "center", arrow: true, bend: 0 });
-  scene.link("edge12", { from: "n1", to: "n2", anchor: "center", arrow: true, bend: 0 });
-  scene.link("edge23", { from: "n2", to: "n3", anchor: "center", arrow: true, bend: 0 });
-  scene.link("edge34", { from: "n3", to: "n4", anchor: "center", arrow: true, bend: 0 });
+  scene.add("n0", { shape: shapes.entity({ icon: "token", title: "LIMITER", label: "3 / 3", sub: "+1 token / s" }), x: -3.6, y: 0, shadow: true });
+  scene.add("n1", { shape: shapes.tile({ icon: "check", label: "3 × 200", sub: "t=0" }), x: 0, y: 0, shadow: true });
+  scene.add("n2", { shape: shapes.pill({ text: "429" }), x: 3.6, y: 0, shadow: true });
+  scene.add("n3", { shape: shapes.doc({ title: "RESPONSE", label: "t=1 → 200", sub: "after refill" }), x: 0, y: 5.5, shadow: true });
+  scene.add("n4", { shape: shapes.db({ title: "REDIS", label: "bucket", sub: "atomic update" }), x: 3.6, y: 5.5, shadow: true });
+  scene.link("edge01", { from: "n0", to: "n1", anchor: "center", arrow: true, bend: 0.14 });
+  scene.link("edge12", { from: "n1", to: "n2", anchor: "center", arrow: true, bend: 0.08 });
+  scene.link("edge23", { from: "n2", to: "n3", anchor: "center", arrow: true, bend: -0.12 });
+  scene.link("edge34", { from: "n3", to: "n4", anchor: "center", arrow: true, bend: -0.08 });
 }

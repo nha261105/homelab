@@ -26,6 +26,11 @@ export const lesson: Lesson = {
     { src: "Redis", name: "Build 5 Rate Limiters with Redis", lv: "★☆☆", url: "https://redis.io/tutorials/howtos/ratelimiting/" },
   ],
   sceneOptions: { unit: 62 },
+  entrance: ["n0", "n1", "n2", "n3", "n4"],
+  legend: [
+    { cls: "acc", label: { vi: "đang xét", en: "in focus" } },
+    { cls: "ac", label: { vi: "kết quả đúng", en: "correct result" } },
+  ],
   steps: [
     {
       title: { vi: "Cùng một ngưỡng", en: "Use the same threshold" }, kind: "problem",
@@ -92,13 +97,13 @@ export const lesson: Lesson = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function setup(scene: any, shapes: any) {
-  scene.add("n0", { shape: shapes.block({ label: "3 / 10 s", w: 96, h: 38 }), x: 0, y: 0, shadow: true });
-  scene.add("n1", { shape: shapes.block({ label: "t=9 × 3", w: 86, h: 38 }), x: -1.58, y: 2.55, shadow: true });
-  scene.add("n2", { shape: shapes.block({ label: "t=10", w: 64, h: 38 }), x: 1.58, y: 2.55, shadow: true });
-  scene.add("n3", { shape: shapes.block({ label: "200 / 429", w: 106, h: 38 }), x: -1.58, y: 5.1, shadow: true });
-  scene.add("n4", { shape: shapes.block({ label: "(t−10, t]", w: 106, h: 38 }), x: 1.58, y: 5.1, shadow: true });
-  scene.link("edge01", { from: "n0", to: "n1", anchor: "center", arrow: true, bend: 0 });
-  scene.link("edge02", { from: "n0", to: "n2", anchor: "center", arrow: true, bend: 0 });
-  scene.link("edge13", { from: "n1", to: "n3", anchor: "center", arrow: true, bend: 0 });
-  scene.link("edge24", { from: "n2", to: "n4", anchor: "center", arrow: true, bend: 0 });
+  scene.add("n0", { shape: shapes.shield({ title: "LIMITER", label: "3 / 10 s", sub: "fixed vs sliding" }), x: -3.6, y: 0, shadow: true });
+  scene.add("n1", { shape: shapes.lane({ title: "START", label: "t=9 × 3", w: 160 }), x: 0, y: 0, shadow: true });
+  scene.add("n2", { shape: shapes.lane({ title: "FIXED", label: "t=10 × 3", w: 160 }), x: 0, y: 5.5, shadow: true });
+  scene.add("n3", { shape: shapes.doc({ title: "RESPONSES", label: "200 / 429", sub: "fixed / sliding" }), x: 3.6, y: 0, shadow: true });
+  scene.add("n4", { shape: shapes.lane({ title: "SLIDING", label: "(t−10, t]", w: 160 }), x: 3.6, y: 5.5, shadow: true });
+  scene.link("edge01", { from: "n0", to: "n1", anchor: "center", arrow: true, bend: 0.12 });
+  scene.link("edge02", { from: "n0", to: "n2", anchor: "center", arrow: true, bend: -0.12 });
+  scene.link("edge13", { from: "n1", to: "n3", anchor: "center", arrow: true, bend: 0.08 });
+  scene.link("edge24", { from: "n2", to: "n4", anchor: "center", arrow: true, bend: -0.08 });
 }
