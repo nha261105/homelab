@@ -31,11 +31,14 @@ export const lesson: Lesson = {
       body: { vi: "Năm Client nhận lỗi tạm thời cùng lúc. Mỗi Client định retry một lần.", en: "Five clients receive a transient error at the same time. Each plans one retry." },
       lines: [1], watch: { state: "5 clients" }, verdict: "run", fit: "all",
       scene: {
-        n0: { cls: "is-active" },
-        n1: { o: 0.58 },
-        n2: { o: 0.58 },
-        n3: { o: 0.58 },
-        n4: { o: 0.58 },
+        clients: { text: "5 clients", cls: "is-active", delay: 640 },
+        api: { text: "503 transient", cls: "is-bad", delay: 640 },
+        timer: { text: "one retry each", cls: "is-active", delay: 640 },
+        buckets: { text: "20 ms bins", cls: "is-active", delay: 640 },
+        request: { p: 1, from: { p: 0 }, dur: 280 },
+        failure: { p: 1, from: { p: 0 }, delay: 380, dur: 280 },
+        requestPkt: { follow: "request", at: 0.95, from: { at: 0.14, o: 1 }, o: 0, dur: 300 },
+        failurePkt: { follow: "failure", at: 0.55, from: { at: 0.14, o: 0 }, o: 1, delay: 380, dur: 300, cls: "is-bad" },
       },
     },
     {
@@ -43,11 +46,17 @@ export const lesson: Lesson = {
       body: { vi: "Với delay 100 ms cố định, cả năm thử lại cùng lúc. Bucket 20 ms bận nhất có 5 lượt.", en: "With a fixed 100 ms delay, all five retry together. The busiest 20 ms bucket holds five retries." },
       lines: [4], watch: { state: "Fixed 100 ms" }, verdict: "run", fit: "all",
       scene: {
-        n1: { cls: "is-active" },
-        n2: { o: 0.58 },
-        n3: { o: 0.58 },
-        n4: { o: 0.58 },
-        edge01: { p: 1, from: { p: 0 }, dur: 450 },
+        clients: { text: "5 clients", cls: "is-active", delay: 640 },
+        api: { text: "5 retries", cls: "is-warn", delay: 640 },
+        timer: { text: "fixed 100 ms", cls: "is-warn", delay: 640 },
+        buckets: { text: "5 @ 100 ms", cls: "is-warn", delay: 640 },
+        request: { p: 1 },
+        failure: { p: 1 },
+        schedule: { p: 1, from: { p: 0 }, delay: 280, dur: 280 },
+        retry: { p: 1, from: { p: 0 }, delay: 660, dur: 280, cls: "v-gt" },
+        failurePkt: { follow: "failure", at: 0.95, from: { at: 0.14, o: 1 }, o: 0, dur: 300, cls: "is-bad" },
+        delayPkt: { follow: "schedule", at: 0.55, from: { at: 0.14, o: 0 }, o: 1, delay: 280, dur: 300 },
+        retryPkt: { follow: "retry", at: 0.55, from: { at: 0.14, o: 0 }, o: 1, delay: 660, dur: 300, cls: "is-warn" },
       },
     },
     {
@@ -55,11 +64,15 @@ export const lesson: Lesson = {
       body: { vi: "Full jitter chọn delay từ 0 đến dưới 100 ms trong fixture. Seed cố định giúp lặp lại.", en: "Full jitter picks a delay between 0 and just under 100 ms in the fixture. A fixed seed makes it reproducible." },
       lines: [6], watch: { state: "Full jitter" }, verdict: "run", fit: "all",
       scene: {
-        n2: { cls: "is-active" },
-        n3: { o: 0.58 },
-        n4: { o: 0.58 },
-        edge01: { p: 1 },
-        edge02: { p: 1, from: { p: 0 }, dur: 450 },
+        clients: { text: "5 clients", cls: "is-active", delay: 640 },
+        api: { text: "5 retries", cls: "is-active", delay: 640 },
+        timer: { text: "jitter 0–99 ms", cls: "is-active", delay: 640 },
+        buckets: { text: "0, 59, 20, 24, 77", cls: "is-active", delay: 640 },
+        schedule: { p: 1 },
+        retry: { p: 1 },
+        samples: { p: 1, from: { p: 0 }, delay: 280, dur: 280, cls: "v-lt" },
+        samplePkt: { follow: "samples", at: 0.55, from: { at: 0.14, o: 0 }, o: 1, delay: 280, dur: 300 },
+        retryPkt: { follow: "retry", at: 0.55, from: { at: 0.14, o: 0 }, o: 1, delay: 660, dur: 300 },
       },
     },
     {
@@ -67,11 +80,14 @@ export const lesson: Lesson = {
       body: { vi: "So số lượt trong bucket đông nhất. Jitter có thể vẫn trùng bucket, vì mục tiêu là giảm đồng bộ.", en: "Compare retries in the heaviest bucket. Jitter can still produce collisions; it reduces synchronization." },
       lines: [8], watch: { state: "Peak bucket" }, verdict: "ac", fit: "all",
       scene: {
-        n3: { cls: "is-good" },
-        n4: { o: 0.58 },
-        edge01: { p: 1 },
-        edge02: { p: 1 },
-        edge13: { p: 1, from: { p: 0 }, dur: 450 },
+        clients: { text: "5 clients", cls: "is-active", delay: 640 },
+        api: { text: "5 retries", cls: "is-active", delay: 640 },
+        timer: { text: "jitter 0–99 ms", cls: "is-active", delay: 640 },
+        buckets: { text: "1, 2, 1, 1 · peak 2", cls: "is-good", delay: 640 },
+        retry: { p: 1 },
+        samples: { p: 1 },
+        retryPkt: { follow: "retry", at: 0.55, from: { at: 0.14, o: 0 }, o: 1, dur: 300 },
+        samplePkt: { follow: "samples", at: 0.55, from: { at: 0.14, o: 0 }, o: 1, delay: 380, dur: 300, cls: "is-good" },
       },
     },
     {
@@ -79,11 +95,14 @@ export const lesson: Lesson = {
       body: { vi: "Chạy với seed khác. Với request có tác dụng phụ, chỉ retry khi hợp đồng xử lý được việc gửi lặp và deadline còn đủ.", en: "Run a new seed. Retry side-effecting operations only when their contract handles duplicates and the deadline allows it." },
       lines: [10], watch: { state: "Retry budget" }, verdict: "ac", fit: "all",
       scene: {
-        n4: { cls: "is-good" },
-        edge01: { p: 1 },
-        edge02: { p: 1 },
-        edge13: { p: 1 },
-        edge24: { p: 1, from: { p: 0 }, dur: 450 },
+        clients: { text: "side-effecting call", cls: "is-active", delay: 640 },
+        api: { text: "dedupe protected", cls: "is-active", delay: 640 },
+        timer: { text: "max 1 retry", cls: "is-active", delay: 640 },
+        buckets: { text: "deadline remains", cls: "is-active", delay: 640 },
+        retry: { p: 1 },
+        samples: { p: 1 },
+        retryPkt: { follow: "retry", at: 0.55, from: { at: 0.14, o: 0 }, o: 1, dur: 300 },
+        samplePkt: { follow: "samples", at: 0.55, from: { at: 0.14, o: 0 }, o: 1, delay: 380, dur: 300 },
       },
     },
   ],
@@ -91,13 +110,18 @@ export const lesson: Lesson = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function setup(scene: any, shapes: any) {
-  scene.add("n0", { shape: shapes.block({ label: "5 clients", w: 106, h: 38 }), x: 0, y: 0, shadow: true });
-  scene.add("n1", { shape: shapes.block({ label: "Fixed 100 ms", w: 136, h: 38 }), x: -1.58, y: 2.55, shadow: true });
-  scene.add("n2", { shape: shapes.block({ label: "Full jitter", w: 126, h: 38 }), x: 1.58, y: 2.55, shadow: true });
-  scene.add("n3", { shape: shapes.block({ label: "Peak bucket", w: 126, h: 38 }), x: -1.58, y: 5.1, shadow: true });
-  scene.add("n4", { shape: shapes.block({ label: "Retry budget", w: 136, h: 38 }), x: 1.58, y: 5.1, shadow: true });
-  scene.link("edge01", { from: "n0", to: "n1", anchor: "center", arrow: true, bend: 0 });
-  scene.link("edge02", { from: "n0", to: "n2", anchor: "center", arrow: true, bend: 0 });
-  scene.link("edge13", { from: "n1", to: "n3", anchor: "center", arrow: true, bend: 0 });
-  scene.link("edge24", { from: "n2", to: "n4", anchor: "center", arrow: true, bend: 0 });
+  scene.add("clients", { shape: shapes.browser({ w: 164, title: "CLIENTS", label: "5 clients" }), x: -2.7, y: 0, shadow: true });
+  scene.add("api", { shape: shapes.entity({ icon: "api", title: "API", label: "503 transient", w: 215 }), x: 2.7, y: 0, shadow: true });
+  scene.add("timer", { shape: shapes.entity({ icon: "retry", title: "RETRY TIMER", label: "one retry each", w: 190 }), x: -2.7, y: 6.8, shadow: true });
+  scene.add("buckets", { shape: shapes.doc({ w: 218, title: "RETRY POLICY", label: "20 ms bins" }), x: 2.7, y: 6.8, shadow: true });
+  scene.add("requestPkt", { shape: shapes.packet({ text: "GET" }), x: -2.7, y: 0, o: 0, at: 0.5 });
+  scene.add("failurePkt", { shape: shapes.packet({ text: "503", icon: "alert" }), x: 2.7, y: 0, o: 0, at: 0.5 });
+  scene.add("delayPkt", { shape: shapes.packet({ text: "100ms", icon: "clock" }), x: -2.7, y: 0, o: 0, at: 0.5 });
+  scene.add("retryPkt", { shape: shapes.packet({ text: "retry", icon: "retry" }), x: -2.7, y: 6.8, o: 0, at: 0.5 });
+  scene.add("samplePkt", { shape: shapes.packet({ text: "samples" }), x: -2.7, y: 6.8, o: 0, at: 0.5 });
+  scene.link("request", { from: "clients", to: "api", anchor: "center", arrow: true, bend: 0.12 });
+  scene.link("failure", { from: "api", to: "clients", anchor: "center", arrow: true, bend: -0.12 });
+  scene.link("schedule", { from: "clients", to: "timer", anchor: "center", arrow: true, bend: 0.08 });
+  scene.link("retry", { from: "timer", to: "api", anchor: "center", arrow: true, bend: 0.18 });
+  scene.link("samples", { from: "timer", to: "buckets", anchor: "center", arrow: true, bend: 0.12 });
 }
