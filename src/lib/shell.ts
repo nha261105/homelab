@@ -52,7 +52,7 @@ function initSearch(signal: AbortSignal) {
   const t = UI[document.documentElement.lang as Lang];
   const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/đ/g, "d").trim();
   const index = data.map((item) => ({ ...item, title: norm(item.t), text: norm(item.t + " " + item.s) }));
-  const media = matchMedia("(max-width: 760px)");
+  const media = matchMedia("(max-width: 1000px)"); // same width as .mobile-search-btn in shell.css
   const mobile = $<HTMLDialogElement>("mobileSearch");
   let returnFocus: HTMLElement | null = null;
   const open = () => {
@@ -214,16 +214,48 @@ function initDrawer(signal: AbortSignal) {
   set(false);
 }
 
+/** Home button: the unfinished lesson opened last, else the first one not finished after the last finished lesson. */
+function initHomeResume() {
+  const start = $<HTMLAnchorElement>("homeStart"), label = $("homeStartLabel");
+  if (!start || !label) return;
+  const t = UI[document.documentElement.lang as Lang];
+  const progress = getProgress();
+  const data: { t: string; h: string; r: number }[] = JSON.parse($("searchIndex")?.textContent || "[]");
+  const lessons = data.filter((l) => l.r).map((l) => ({ ...l, p: progress[l.h.split("/").filter(Boolean).slice(1).join("/")] }));
+  const latest = (list: typeof lessons) => list.sort((a, b) => b.p.at.localeCompare(a.p.at))[0];
+  const open = latest(lessons.filter((l) => l.p && !l.p.done));
+  if (open) {
+    start.href = `${open.h}#step-${open.p.step}`;
+    label.textContent = `${t.resumeAt.replace("{step}", String(open.p.step))} · ${open.t}`;
+    return;
+  }
+  const last = latest(lessons.filter((l) => l.p?.done));
+  if (!last) return;
+  const at = lessons.findIndex((l) => l.h === last.h);
+  const next = [...lessons.slice(at + 1), ...lessons.slice(0, at)].find((l) => !l.p?.done);
+  if (!next) return;
+  start.href = next.h;
+  label.textContent = `${t.nextLesson}: ${next.t}`;
+}
+
 function initResume() {
   const start = $<HTMLAnchorElement>("trackStart");
   const label = $("trackStartLabel");
   if (!start || !label) return;
   const progress = getProgress();
-  const candidate = [...document.querySelectorAll<HTMLElement>(".chapter-grid [data-lesson-key]")]
+  const entries = [...document.querySelectorAll<HTMLElement>(".chapter-grid [data-lesson-key]")];
+  const candidate = entries
     .map((entry) => ({ link: entry.querySelector<HTMLAnchorElement>("a")!, progress: progress[entry.dataset.lessonKey!] }))
     .filter(({ progress }) => progress && !progress.done && Number.isInteger(progress.step) && progress.step > 0)
     .sort((a, b) => b.progress.at.localeCompare(a.progress.at))[0];
-  if (!candidate) return;
+  if (!candidate) {
+    const next = entries.find((entry) => !progress[entry.dataset.lessonKey!]?.done)?.querySelector("a");
+    if (next && next !== entries[0]?.querySelector("a")) {
+      start.href = next.href;
+      label.textContent = `${UI[document.documentElement.lang as Lang].nextLesson}: ${next.textContent!.trim()}`;
+    }
+    return;
+  }
   const step = candidate.progress.step;
   start.href = candidate.link.href + "#step-" + step;
   label.textContent = UI[document.documentElement.lang as Lang].resumeAt.replace("{step}", String(step))
@@ -239,6 +271,7 @@ export function initShell(signal: AbortSignal) {
   initDrawer(signal);
   paintProgress();
   initResume();
+  initHomeResume();
   // keep the open lesson visible in a long tree
   if (!matchMedia("(max-width: 1100px)").matches) {
     document.querySelector(".tree .file[aria-current]")?.scrollIntoView({ block: "nearest" });

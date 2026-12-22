@@ -4,7 +4,7 @@ import type { Lang } from "./types";
 export const UI = {
   vi: {
     tagline: "Phòng lab học tập của mình: thuật toán, kỹ thuật phần mềm, AI và paper — mỗi bài đi từng bước, có sơ đồ chuyển động.",
-    tracks: "Các mảng", lessons: "bài", lesson: "bài", soon: "Sắp có", start: "Vào học", topicsOf: "Chủ đề",
+    tracks: "Các mảng", tracksN: "mảng", lessons: "bài", lesson: "bài", soon: "Sắp có", start: "Vào học", topicsOf: "Chủ đề",
     steps: "Các bước", topics: "Chủ đề", code: "Code", watch: "Biến đang theo dõi", practice: "Luyện tập",
     prev: "← Trước", next: "Tiếp →", play: "▶ Tự chạy", pause: "❚❚ Dừng",
     keys: "<kbd>←</kbd> <kbd>→</kbd> chuyển bước", copy: "Copy link bước này", copied: "Đã copy ✓",
@@ -41,7 +41,7 @@ export const UI = {
   },
   en: {
     tagline: "My learning lab: algorithms, software engineering, AI and papers — every lesson goes step by step with a moving diagram.",
-    tracks: "Tracks", lessons: "lessons", lesson: "lesson", soon: "Coming soon", start: "Start", topicsOf: "Topics",
+    tracks: "Tracks", tracksN: "tracks", lessons: "lessons", lesson: "lesson", soon: "Coming soon", start: "Start", topicsOf: "Topics",
     steps: "Steps", topics: "Topics", code: "Code", watch: "Watched variables", practice: "Practice",
     prev: "← Back", next: "Next →", play: "▶ Play", pause: "❚❚ Pause",
     keys: "<kbd>←</kbd> <kbd>→</kbd> change step", copy: "Copy link to this step", copied: "Copied ✓",

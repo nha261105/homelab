@@ -11,6 +11,7 @@ const lang = Astro.params.lang as Lang;
 const t = UI[lang];
 const lessons = allLessons();
 const featured = lessons[0];
+const demo = lessons.find((l) => l.key === "swe/caching/cache-aside") ?? featured; // wide scene, fills the hero card
 const topicTotal = TRACKS.reduce((n, tk) => n + tk.topics.length, 0);
 const added = [...lessons].sort((a, b) => b.added.localeCompare(a.added)).slice(0, 6);
 const fmt = (iso: string) => (iso ? new Date(iso).toLocaleDateString(lang === "vi" ? "vi-VN" : "en-GB", { day: "2-digit", month: "2-digit", year: "numeric" }) : "");
@@ -24,16 +25,17 @@ const pad = (n: number) => String(n).padStart(2, "0");
         <h1>Home<span class="brand-hl">Lab</span></h1>
         <p class="lead">{t.homeLead}</p>
         <div class="pills">
-          <span class="pill"><Icon name="layers" size={13} />{TRACKS.length} {t.tracks.toLowerCase()}</span>
+          <span class="pill"><Icon name="layers" size={13} />{TRACKS.length} {t.tracksN}</span>
           <span class="pill"><Icon name="folder" size={13} />{topicTotal} {t.chapters}</span>
           <span class="pill"><Icon name="file" size={13} />{nLessons(lessons.length, lang)}</span>
           <span class="pill"><Icon name="globe" size={13} />VI · EN</span>
         </div>
+        {featured && <a class="btn3d primary ov-start" id="homeStart" href={featured.href(lang)}><span id="homeStartLabel">{t.startWith}: {tr(featured.lesson.title, lang)}</span><Icon name="arrow-right" size={15} /></a>}
       </div>
-      {featured && (
-        <a class="ov-demo floor" href={featured.href(lang)} data-demo={featured.key} data-track={featured.track.key}>
+      {demo && (
+        <a class="ov-demo floor" href={demo.href(lang)} data-demo={demo.key} data-track={demo.track.key}>
           <svg id="demoScene" aria-hidden="true"></svg>
-          <span class="ov-demo-cap"><span class="chip on">{featured.track.short}</span><span id="demoCaption">{tr(featured.lesson.title, lang)}</span></span>
+          <span class="ov-demo-cap"><span class="chip on">{demo.track.short}</span><span id="demoCaption">{tr(demo.lesson.title, lang)}</span></span>
           <span class="btn3d primary sm">{t.tryIt}<Icon name="arrow-right" size={14} /></span>
         </a>
       )}
@@ -41,7 +43,8 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
     <ul class="track-grid">
       {TRACKS.map((tk) => {
-        const n = readyIn(tk).length;
+        const ready = readyIn(tk);
+        const n = ready.length;
         return (
           <li class="card track-card" data-track={tk.key}>
             <a class="tc-link" href={`/${lang}/${tk.key}/`}>
@@ -56,8 +59,14 @@ const pad = (n: number) => String(n).padStart(2, "0");
               })}
               {tk.topics.length > 5 && <li class="more">+{tk.topics.length - 5}</li>}
             </ol>
+            {n > 0 && (
+              <div class="tc-prog" data-prog-keys={ready.map((l) => l.key).join(",")}>
+                <span class="bar"><i data-prog-bar style="width:0%"></i></span>
+                <span class="mono dim"><b data-prog-done>0</b>/{n} {t.doneLessons}</span>
+              </div>
+            )}
             <div class="tc-foot">
-              <span class="mono dim">{tk.topics.length} {t.chapters} · {n > 0 ? nLessons(n, lang) : t.soon}</span>
+              <span class="mono dim">{tk.topics.length} {t.chapters}{n > 0 ? "" : ` · ${t.soon}`}</span>
               <a class="btn3d sm" href={`/${lang}/${tk.key}/`}>{t.openTrack}<Icon name="arrow-right" size={14} /></a>
             </div>
           </li>

@@ -208,7 +208,14 @@ export async function initLesson(signal: AbortSignal) {
     if (from === finish || mobileNext.disabled) (nextLesson ?? completed).focus({ preventScroll: true });
   }
 
-  stepSelect.addEventListener("change", () => player.go(Number(stepSelect.value)), { signal });
+  /** Phones: keep the step text and its scene together on screen, unless the reader is further down (code, practice). */
+  function moveStep(move: () => void) {
+    const reading = mobile.matches && $(".stage").getBoundingClientRect().bottom > 120; // measured before the step resizes the page
+    move();
+    if (reading) $("#mobileInstruction").scrollIntoView({ block: "start", behavior: reducedMotion.matches ? "instant" : "smooth" });
+  }
+
+  stepSelect.addEventListener("change", () => moveStep(() => player.go(Number(stepSelect.value))), { signal });
   document.addEventListener("keydown", (e) => {
     if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey || document.querySelector(".sidebar.open, dialog[open]")) return;
     if ((e.target as Element | null)?.closest?.("input, textarea, select, pre, [contenteditable], [role=separator]")) return;
@@ -276,10 +283,10 @@ export async function initLesson(signal: AbortSignal) {
   document.addEventListener("click", (e) => {
     const b = (e.target as Element).closest("button");
     if (!b) return;
-    if (b.id === "prev" || b.id === "prevArrow" || b.id === "mobilePrev") player.prev();
+    if (b.id === "prev" || b.id === "prevArrow" || b.id === "mobilePrev") moveStep(() => player.prev());
     else if (b.id === "next" || b.id === "nextArrow") player.next();
     else if (b.id === "mobileNext") {
-      if (player.index < L.steps.length - 1) player.next();
+      if (player.index < L.steps.length - 1) moveStep(() => player.next());
       else if (!done) complete(b);
       else nextLesson?.click();
     } else if (b === finish) complete(b);

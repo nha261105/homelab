@@ -10,16 +10,16 @@
 .p-steps { background: var(--navy-soft); }
 
 .stage { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); min-height: 0; overflow: hidden; }
-.stage-bar { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 12px 12px 0; flex-wrap: wrap; }
-.stats { display: flex; flex-wrap: wrap; gap: 8px; }
-.stat { display: grid; gap: 1px; min-width: 92px; padding: 6px 10px 7px; border-radius: 9px; background: var(--panel); border: 1.5px solid var(--line); border-left-width: 3px; transition: border-color .3s; }
+.stage-bar { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 12px 12px 0; }
+.stats { display: flex; flex: 1; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.stat { display: grid; gap: 1px; min-width: 92px; max-width: 100%; padding: 6px 10px 7px; border-radius: 9px; background: var(--panel); border: 1.5px solid var(--line); border-left-width: 3px; transition: border-color .3s; }
 .stat.set { border-left-color: var(--acc); }
 .stat-k { font: 600 10.5px var(--font-mono); letter-spacing: .02em; color: var(--dim); white-space: nowrap; }
-.stat-v { font: 700 15px var(--font-mono); font-variant-numeric: tabular-nums; }
+.stat-v { overflow-wrap: anywhere; font: 700 15px var(--font-mono); font-variant-numeric: tabular-nums; }
 .stat-v.v-gt { color: var(--wa); } .stat-v.v-lt { color: var(--tle); } .stat-v.v-eq { color: var(--ac); }
 @keyframes flash { from { background: var(--hl); } to { background: transparent; } }
 .flash { animation: flash .9s ease-out; border-radius: 4px; }
-.stage-ctl { display: flex; flex-wrap: wrap; gap: 6px; }
+.stage-ctl { display: flex; flex: none; gap: 6px; }
 .app:not(.playing) .when-playing, .app.playing .when-paused { display: none; }
 .when-playing, .when-paused { display: inline-flex; align-items: center; gap: 6px; }
 .goal { position: relative; z-index: 1; margin: 10px 14px 0; font: 12px var(--font-mono); color: var(--dim); }
@@ -153,6 +153,17 @@ pre.code .ln.hl .no { background: var(--code-active); color: var(--acc); box-sha
 }
 @media (max-width: 760px) {
   .lesson { gap: 12px; }
+  /* scene first, right under the step text; values and controls follow it */
+  .stage-bar { display: contents; }
+  .scene-viewport { order: 1; }
+  .legend { order: 2; }
+  .stage-ctl { order: 3; padding: 0 12px; }
+  .stats { order: 4; flex: none; padding: 10px 12px 0; }
+  .goal { order: 5; margin-bottom: 12px; }
+  .stage-ctl .pill-btn { height: 40px; }
+  .stage-ctl .icon-only { width: 40px; }
+  .p-steps { display: none; }
+  .mobile-instruction { scroll-margin-top: 0; }
   .lesson .stepper, .step-card .sc-nav { display: none; }
   .app[data-lesson] .aside { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
   .step-card:not(:has(.step-content, .lesson-finish:not([hidden]))) { display: none; }

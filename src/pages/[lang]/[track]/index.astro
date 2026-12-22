@@ -57,11 +57,11 @@ const pad = (n: number) => String(n).padStart(2, "0");
       {track.topics.map((tp, k) => {
         const keys = tp.lessons.filter((l) => isReady(track, tp, l.slug)).map((l) => lessonKey(track.key, tp.key, l.slug));
         return (
-          <li class="card chapter" style={`--fc: var(--fold-${k % 5})`} data-topic-keys={keys.join(",")}>
+          <li class="card chapter" style={`--fc: var(--fold-${k % 5})`} data-topic-keys={keys.join(",")} data-prog-keys={keys.join(",")}>
             <header>
               <Icon name="folder" class="fold-ic" size={18} />
               <h2>{pad(k + 1)}. {tp.title[lang]}</h2>
-              <span class="mono dim">{keys.length}/{tp.lessons.length}</span>
+              <span class="mono dim"><b data-prog-done>0</b>/{tp.lessons.length}</span>
             </header>
             {tp.desc && <p class="ch-desc">{tp.desc[lang]}</p>}
             <ul class="ch-lessons">
