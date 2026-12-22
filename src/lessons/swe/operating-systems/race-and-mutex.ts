@@ -66,7 +66,14 @@ export const lesson: Lesson = {
       },
       lines: [3, 6, 7, 8], watch: { count: 0 }, verdict: "run", fit: "all",
       scene: {
-        count: { text: "count = 0" },
+        a: { text: "idle" },
+        b: { text: "idle" },
+        count: { text: "count = 0", sub: "ready = 0" },
+        lock: { text: "unlocked", sub: "one holder" },
+        readA: { p: 1, from: { p: 0 }, dur: 280 },
+        readB: { p: 1, from: { p: 0 }, dur: 280 },
+        writeA: { p: 1, from: { p: 0 }, dur: 280 },
+        writeB: { p: 1, from: { p: 0 }, dur: 280 },
       },
     },
     {
@@ -77,11 +84,14 @@ export const lesson: Lesson = {
       },
       lines: [26, 27, 28, 29], watch: { count: 0, a: 0, b: 0 }, verdict: "run", fit: "all",
       scene: {
-        count: { text: "count = 0" },
-        a: { cls: "is-active" },
-        b: { cls: "is-active" },
+        a: { text: "read = 0", cls: "is-active" },
+        b: { text: "read = 0", cls: "is-active" },
+        count: { text: "count = 0", sub: "ready = 2", cls: "is-active" },
+        lock: { text: "unlocked", sub: "one holder" },
         readA: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
         readB: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
+        readAPkt: { follow: "readA", at: 0.7, from: { at: 0.12, o: 0 }, o: 1, dur: 360 },
+        readBPkt: { follow: "readB", at: 0.7, from: { at: 0.12, o: 0 }, o: 1, dur: 360 },
       },
     },
     {
@@ -92,9 +102,14 @@ export const lesson: Lesson = {
       },
       lines: [14, 26, 29, 30], watch: { count: 1, a: 0, b: 0 }, verdict: "run", fit: "all",
       scene: {
-        count: { text: "count = 1", cls: "is-bad" },
-        writeA: { p: 1, from: { p: 0 }, dur: 520, cls: "v-gt" },
-        writeB: { p: 1, from: { p: 0 }, dur: 520, cls: "v-gt" },
+        a: { text: "write = 1", cls: "is-active" },
+        b: { text: "write = 1", cls: "is-active" },
+        count: { text: "count = 1", sub: "ready = 2", cls: "is-bad" },
+        lock: { text: "unlocked", sub: "one holder" },
+        writeA: { p: 1, from: { p: 0 }, delay: 280, dur: 280, cls: "v-eq" },
+        writeB: { p: 1, from: { p: 0 }, delay: 640, dur: 280, cls: "v-eq" },
+        writeAPkt: { follow: "writeA", at: 0.72, from: { at: 0.12, o: 0 }, o: 1, delay: 280, dur: 320 },
+        writeBOnePkt: { follow: "writeB", at: 0.72, from: { at: 0.12, o: 0 }, o: 1, delay: 640, dur: 320 },
       },
     },
     {
@@ -105,11 +120,16 @@ export const lesson: Lesson = {
       },
       lines: [20, 21, 22, 23, 24], watch: { count: 1, a: 0 }, verdict: "run", fit: "all",
       scene: {
-        count: { text: "count = 1", cls: "is-active" },
-        lock: { o: 1, cls: "is-active" },
-        a: { cls: "is-active" },
-        b: { cls: "is-out" },
-        writeA: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
+        a: { text: "holding", cls: "is-active" },
+        b: { text: "waiting", cls: "is-warn" },
+        count: { text: "count = 1", sub: "locked run", cls: "is-active" },
+        lock: { text: "locked by A", sub: "one holder", cls: "is-active" },
+        acquireA: { p: 1, from: { p: 0 }, dur: 280 },
+        acquireB: { p: 1, from: { p: 0 }, dur: 280 },
+        readA: { p: 1, from: { p: 0 }, delay: 280, dur: 280 },
+        writeA: { p: 1, from: { p: 0 }, delay: 560, dur: 280 },
+        lockAPkt: { follow: "acquireA", at: 0.7, from: { at: 0.12, o: 0 }, o: 1, dur: 360 },
+        writeAPkt: { follow: "writeA", at: 0.72, from: { at: 0.12, o: 0 }, o: 1, delay: 560, dur: 360 },
       },
     },
     {
@@ -120,9 +140,16 @@ export const lesson: Lesson = {
       },
       lines: [9, 10, 15, 22], watch: { count: 2, a: 0, b: 1 }, verdict: "ac", fit: "all",
       scene: {
-        count: { text: "count = 2", cls: "is-good" },
-        lock: { o: 1, cls: "is-good" },
-        writeB: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
+        a: { text: "done", cls: "is-good" },
+        b: { text: "done", cls: "is-good" },
+        count: { text: "count = 2", sub: "locked run", cls: "is-good" },
+        lock: { text: "unlocked", sub: "one holder", cls: "is-good" },
+        acquireB: { p: 1, from: { p: 0 }, dur: 280 },
+        readB: { p: 1, from: { p: 0 }, delay: 280, dur: 280 },
+        writeB: { p: 1, from: { p: 0 }, delay: 640, dur: 280 },
+        lockBPkt: { follow: "acquireB", at: 0.7, from: { at: 0.12, o: 0 }, o: 1, dur: 360 },
+        readBOnePkt: { follow: "readB", at: 0.95, from: { at: 0.12, o: 1 }, o: 0, delay: 280, dur: 320 },
+        writeBPkt: { follow: "writeB", at: 0.72, from: { at: 0.12, o: 0 }, o: 1, delay: 640, dur: 320 },
       },
     },
     {
@@ -133,10 +160,16 @@ export const lesson: Lesson = {
       },
       lines: [20, 22, 23, 26, 30], watch: { count: 2 }, verdict: "ac", fit: "all",
       scene: {
-        count: { text: "count = 2", cls: "is-good" },
-        lock: { o: 1 },
-        writeA: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
-        writeB: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
+        a: { text: "done", cls: "is-good" },
+        b: { text: "done", cls: "is-good" },
+        count: { text: "count = 2", sub: "locked run", cls: "is-good" },
+        lock: { text: "unlocked", sub: "serialized access", cls: "is-good" },
+        readA: { p: 1, from: { p: 0 }, dur: 280 },
+        readB: { p: 1, from: { p: 0 }, dur: 280 },
+        writeA: { p: 1, from: { p: 0 }, dur: 280 },
+        writeB: { p: 1, from: { p: 0 }, dur: 280 },
+        acquireA: { p: 1, from: { p: 0 }, dur: 280 },
+        acquireB: { p: 1, from: { p: 0 }, dur: 280 },
       },
     },
   ],
@@ -144,12 +177,22 @@ export const lesson: Lesson = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function setup(scene: any, shapes: any) {
-  scene.add("a", { shape: shapes.block({ label: "A", w: 78, h: 42 }), x: -1.7, y: 0, shadow: true });
-  scene.add("b", { shape: shapes.block({ label: "B", w: 78, h: 42 }), x: 1.7, y: 0, shadow: true });
-  scene.add("count", { shape: shapes.block({ label: "count = 0", w: 122, h: 42 }), x: 0, y: 2.9, shadow: true });
-  scene.add("lock", { shape: shapes.block({ label: "Mutex", w: 106, h: 42 }), x: 0, y: 5.4, o: 0, shadow: true });
-  scene.link("readA", { from: "count", to: "a", anchor: "center", arrow: true, bend: 0.2 });
-  scene.link("readB", { from: "count", to: "b", anchor: "center", arrow: true, bend: -0.2 });
-  scene.link("writeA", { from: "a", to: "count", anchor: "center", arrow: true, bend: 0.2 });
-  scene.link("writeB", { from: "b", to: "count", anchor: "center", arrow: true, bend: -0.2 });
+  scene.add("a", { shape: shapes.entity({ icon: "cpu", title: "THREAD", label: "idle", sub: "Worker A", w: 148 }), x: -4.6, y: 0, shadow: true });
+  scene.add("count", { shape: shapes.entity({ icon: "layers", title: "SHARED MEMORY", label: "count = 0", sub: "ready = 0", w: 136 }), x: 0, y: 0, shadow: true });
+  scene.add("b", { shape: shapes.entity({ icon: "cpu", title: "THREAD", label: "idle", sub: "Worker B", w: 148 }), x: 4.6, y: 0, shadow: true });
+  scene.add("lock", { shape: shapes.entity({ icon: "lock", title: "MUTEX", label: "unlocked", sub: "one holder", w: 156 }), x: 0, y: 5.8, shadow: true });
+  scene.add("readAPkt", { shape: shapes.packet({ text: "0" }), x: 0, y: 0, o: 0, at: 0.5 });
+  scene.add("readBPkt", { shape: shapes.packet({ text: "0" }), x: 0, y: 0, o: 0, at: 0.5 });
+  scene.add("writeAPkt", { shape: shapes.packet({ text: "1" }), x: -4.6, y: 0, o: 0, at: 0.5 });
+  scene.add("writeBOnePkt", { shape: shapes.packet({ text: "1" }), x: 4.6, y: 0, o: 0, at: 0.5 });
+  scene.add("readBOnePkt", { shape: shapes.packet({ text: "1" }), x: 0, y: 0, o: 0, at: 0.5 });
+  scene.add("lockAPkt", { shape: shapes.packet({ text: "lock" }), x: -4.6, y: 0, o: 0, at: 0.5 });
+  scene.add("lockBPkt", { shape: shapes.packet({ text: "lock" }), x: 4.6, y: 0, o: 0, at: 0.5 });
+  scene.add("writeBPkt", { shape: shapes.packet({ text: "2" }), x: 4.6, y: 0, o: 0, at: 0.5 });
+  scene.link("readA", { from: "count", to: "a", anchor: "center", arrow: true, bend: -0.14 });
+  scene.link("readB", { from: "count", to: "b", anchor: "center", arrow: true, bend: 0.14 });
+  scene.link("writeA", { from: "a", to: "count", anchor: "center", arrow: true, bend: 0.14 });
+  scene.link("writeB", { from: "b", to: "count", anchor: "center", arrow: true, bend: -0.14 });
+  scene.link("acquireA", { from: "a", to: "lock", anchor: "center", arrow: true, bend: 0.1 });
+  scene.link("acquireB", { from: "b", to: "lock", anchor: "center", arrow: true, bend: -0.1 });
 }

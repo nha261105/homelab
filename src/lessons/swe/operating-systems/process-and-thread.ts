@@ -55,8 +55,15 @@ export const lesson: Lesson = {
       },
       lines: [1, 2, 4], watch: { parent: 0 }, verdict: "run", fit: "all",
       scene: {
+        a: { cls: "is-active" },
+        b: { cls: "is-active" },
+        mem: { text: "orders = 0" },
         parent: { text: "orders = 0" },
-        child: { text: "child: 2" },
+        arg: { text: "—", o: 0 },
+        child: { text: "orders = 2", o: 0 },
+        aWrite: { p: 1, from: { p: 0 }, dur: 280 },
+        bWrite: { p: 1, from: { p: 0 }, dur: 280 },
+        memParent: { p: 1, from: { p: 0 }, dur: 280 },
       },
     },
     {
@@ -67,10 +74,16 @@ export const lesson: Lesson = {
       },
       lines: [7, 8, 9, 10, 11, 12], watch: { parent: 1 }, verdict: "run", fit: "all",
       scene: {
-        parent: { text: "orders = 1", cls: "is-active" },
-        child: { text: "child: 2" },
         a: { cls: "is-active" },
-        aAccess: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
+        b: { o: 0.55 },
+        mem: { text: "orders = 1", cls: "is-active" },
+        parent: { text: "orders = 1", cls: "is-active" },
+        arg: { text: "—", o: 0 },
+        child: { text: "orders = 2", o: 0 },
+        aWrite: { p: 1, from: { p: 0 }, dur: 280 },
+        memParent: { p: 1, from: { p: 0 }, delay: 280, dur: 280, cls: "v-eq" },
+        aValue: { follow: "aWrite", at: 0.7, from: { at: 0.12, o: 0 }, o: 1, dur: 360 },
+        parentValue: { text: "1", follow: "memParent", at: 0.7, from: { at: 0.12, o: 0 }, o: 1, delay: 280, dur: 360 },
       },
     },
     {
@@ -81,10 +94,16 @@ export const lesson: Lesson = {
       },
       lines: [7, 9, 10, 12], watch: { parent: 2 }, verdict: "run", fit: "all",
       scene: {
-        parent: { text: "orders = 2", cls: "is-active" },
-        child: { text: "child: 2" },
+        a: { o: 0.55 },
         b: { cls: "is-active" },
-        bAccess: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
+        mem: { text: "orders = 2", cls: "is-active" },
+        parent: { text: "orders = 2", cls: "is-active" },
+        arg: { text: "—", o: 0 },
+        child: { text: "orders = 2", o: 0 },
+        bWrite: { p: 1, from: { p: 0 }, dur: 280 },
+        memParent: { p: 1, from: { p: 0 }, delay: 280, dur: 280, cls: "v-eq" },
+        bValue: { follow: "bWrite", at: 0.7, from: { at: 0.12, o: 0 }, o: 1, dur: 360 },
+        parentValue: { text: "2", follow: "memParent", at: 0.7, from: { at: 0.12, o: 0 }, o: 1, delay: 280, dur: 360 },
       },
     },
     {
@@ -95,10 +114,16 @@ export const lesson: Lesson = {
       },
       lines: [14, 15, 16], watch: { parent: 2, child: 2 }, verdict: "run", fit: "all",
       scene: {
-        parent: { text: "orders = 2" },
-        pid: { o: 1, cls: "is-active" },
-        child: { o: 1, text: "child: 2" },
-        copy: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
+        a: { o: 0.55 },
+        b: { o: 0.55 },
+        mem: { text: "orders = 2" },
+        parent: { text: "orders = 2", cls: "is-active" },
+        arg: { text: "argv = 2", o: 1, cls: "is-active" },
+        child: { text: "orders = 2", o: 1, cls: "is-active" },
+        spawn: { p: 1, from: { p: 0 }, dur: 280 },
+        copy: { p: 1, from: { p: 0 }, delay: 480, dur: 280, cls: "v-eq" },
+        spawnValue: { follow: "spawn", at: 0.72, from: { at: 0.12, o: 0 }, o: 1, dur: 360 },
+        copyValue: { follow: "copy", at: 0.72, from: { at: 0.12, o: 0 }, o: 1, delay: 480, dur: 360 },
       },
     },
     {
@@ -109,8 +134,14 @@ export const lesson: Lesson = {
       },
       lines: [14, 17, 19], watch: { parent: 2, child: 3 }, verdict: "ac", fit: "all",
       scene: {
+        a: { o: 0.55 },
+        b: { o: 0.55 },
+        mem: { text: "orders = 2" },
         parent: { text: "orders = 2", cls: "is-good" },
-        child: { o: 1, text: "child: 3", cls: "is-good" },
+        arg: { text: "argv = 2", o: 1 },
+        child: { text: "orders = 3", o: 1, cls: "is-good" },
+        spawn: { p: 1 },
+        copy: { p: 1 },
       },
     },
     {
@@ -121,10 +152,17 @@ export const lesson: Lesson = {
       },
       lines: [4, 10, 15, 16], watch: { parent: 2, child: 3 }, verdict: "ac", fit: "all",
       scene: {
-        parent: { text: "orders = 2" },
-        child: { o: 1, text: "child: 3" },
-        aAccess: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
-        bAccess: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
+        a: { cls: "is-active" },
+        b: { cls: "is-active" },
+        mem: { text: "orders = 2", cls: "is-good" },
+        parent: { text: "orders = 2", cls: "is-good" },
+        arg: { text: "argv = 2", o: 1 },
+        child: { text: "orders = 3", o: 1, cls: "is-good" },
+        aWrite: { p: 1, from: { p: 0 }, dur: 280 },
+        bWrite: { p: 1, from: { p: 0 }, dur: 280 },
+        memParent: { p: 1, from: { p: 0 }, dur: 280, cls: "v-eq" },
+        spawn: { p: 1, from: { p: 0 }, dur: 280 },
+        copy: { p: 1, from: { p: 0 }, dur: 280, cls: "v-eq" },
       },
     },
   ],
@@ -132,12 +170,20 @@ export const lesson: Lesson = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function setup(scene: any, shapes: any) {
-  scene.add("a", { shape: shapes.block({ label: "Thread A", w: 98, h: 42 }), x: -1.6, y: 0, shadow: true });
-  scene.add("b", { shape: shapes.block({ label: "Thread B", w: 98, h: 42 }), x: 1.6, y: 0, shadow: true });
-  scene.add("parent", { shape: shapes.block({ label: "orders = 0", w: 124, h: 42 }), x: 0, y: 2.7, shadow: true });
-  scene.add("child", { shape: shapes.block({ label: "child: 2", w: 112, h: 42 }), x: 2.15, y: 5, o: 0, shadow: true });
-  scene.add("pid", { shape: shapes.block({ label: "spawn", w: 100, h: 42 }), x: 0, y: 5, o: 0, shadow: true });
-  scene.link("aAccess", { from: "a", to: "parent", anchor: "center", arrow: true, bend: 0 });
-  scene.link("bAccess", { from: "b", to: "parent", anchor: "center", arrow: true, bend: 0 });
-  scene.link("copy", { from: "pid", to: "child", anchor: "center", arrow: true, bend: 0 });
+  scene.add("a", { shape: shapes.entity({ icon: "cpu", title: "THREAD", label: "Worker A", sub: "same process", w: 150 }), x: -4.5, y: 0, shadow: true });
+  scene.add("mem", { shape: shapes.entity({ icon: "layers", title: "MEMORY", label: "orders = 0", sub: "SharedArrayBuffer", w: 150 }), x: 0, y: 0, shadow: true });
+  scene.add("b", { shape: shapes.entity({ icon: "cpu", title: "THREAD", label: "Worker B", sub: "same process", w: 150 }), x: 4.5, y: 0, shadow: true });
+  scene.add("parent", { shape: shapes.entity({ icon: "server", title: "PROCESS", label: "orders = 0", sub: "parent memory", w: 150 }), x: -4.5, y: 5.8, shadow: true });
+  scene.add("arg", { shape: shapes.doc({ title: "ARGV", label: "—", sub: "spawn argument", w: 142 }), x: 0, y: 5.8, o: 0, shadow: true });
+  scene.add("child", { shape: shapes.entity({ icon: "server", title: "PROCESS", label: "orders = 2", sub: "private memory", w: 150 }), x: 4.5, y: 5.8, o: 0, shadow: true });
+  scene.add("aValue", { shape: shapes.packet({ text: "1" }), x: -4.5, y: 0, o: 0, at: 0.5 });
+  scene.add("bValue", { shape: shapes.packet({ text: "2" }), x: 4.5, y: 0, o: 0, at: 0.5 });
+  scene.add("parentValue", { shape: shapes.packet({ text: "2" }), x: 0, y: 0, o: 0, at: 0.5 });
+  scene.add("spawnValue", { shape: shapes.packet({ text: "2" }), x: -4.5, y: 5.8, o: 0, at: 0.5 });
+  scene.add("copyValue", { shape: shapes.packet({ text: "2" }), x: 0, y: 5.8, o: 0, at: 0.5 });
+  scene.link("aWrite", { from: "a", to: "mem", anchor: "center", arrow: true, bend: 0.12 });
+  scene.link("bWrite", { from: "b", to: "mem", anchor: "center", arrow: true, bend: -0.12 });
+  scene.link("memParent", { from: "mem", to: "parent", anchor: "center", arrow: true, bend: 0.12 });
+  scene.link("spawn", { from: "parent", to: "arg", anchor: "center", arrow: true, bend: 0 });
+  scene.link("copy", { from: "arg", to: "child", anchor: "center", arrow: true, bend: 0 });
 }
