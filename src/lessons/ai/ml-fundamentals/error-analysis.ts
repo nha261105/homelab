@@ -1,5 +1,22 @@
 import type { Lesson } from "../../../lib/types";
 
+const draw = (cls = "", delay = 0) => ({ p: 1, from: { p: 0 }, cls, delay, dur: 380 });
+const send = (follow: string, delay = 280, cls = "is-active") => ({ follow, at: 0.55, from: { at: 0.15, o: 0 }, o: 1, cls, delay, dur: 420 });
+
+// 16 orders, row by row: North n0–n11, South s0–s3. "1" = late, "0" = on time
+const truth = (id: string, i: number) => (id === "n" ? (i < 10 ? "1" : "0") : i < 2 ? "1" : "0");
+// shown: 0 = actual labels only, 1 = predictions checked (✓ caught late order, ✗ missed one)
+const grid = (id: "n" | "s", shown: boolean, delay = 0) => Object.fromEntries(Array.from({ length: id === "n" ? 12 : 4 }, (_, i) => {
+  const late = truth(id, i) === "1", hit = id === "n" && i < 9;
+  return [`${id}${i}`, shown && late
+    ? { text: hit ? "✓" : "✗", cls: hit ? "is-good" : "is-bad", delay: delay + i * 30 }
+    : { text: truth(id, i), cls: late ? "is-active" : "" }];
+}));
+const slice = (id: "n" | "s", shown: boolean, cls = "", delay = 640) => ({
+  text: shown ? (id === "n" ? "recall 9/10 = 0.90" : "recall 0/2 = 0.00") : "recall ?",
+  w: shown && id === "n" ? 198 : 0, cls, delay, o: shown ? 1 : 0.55,
+});
+
 export const lesson: Lesson = {
   track: "ai", topic: "ml-fundamentals", slug: "error-analysis",
   title: { vi: "Error Analysis theo nhóm dữ liệu", en: "Error analysis by data slice" },
@@ -24,17 +41,20 @@ export const lesson: Lesson = {
     { src: "scikit-learn", name: "Metrics and scoring", lv: "★☆☆", url: "https://scikit-learn.org/stable/modules/model_evaluation.html" },
   ],
   sceneOptions: { unit: 62 },
+  legend: [
+    { cls: "acc", label: { vi: "đơn trễ / đang xem", en: "late order / in focus" } },
+    { cls: "ac", label: { vi: "bắt được", en: "caught" } },
+    { cls: "wa", label: { vi: "bỏ sót", en: "missed" } },
+    { cls: "dim", label: { vi: "chưa tính", en: "not computed" } },
+  ],
   steps: [
     {
       title: { vi: "Đọc metric toàn tập", en: "Read the aggregate metric" }, kind: "problem",
       body: { vi: "Có 16 đơn, 12 đơn trễ. Model bắt được chín, tạo Recall toàn tập 0,75.", en: "There are 16 orders, 12 of them late. The model catches nine for an overall recall of 0.75." },
       lines: [1], watch: { focus: "16 orders" }, verdict: "run", fit: "all",
       scene: {
-        n0: { cls: "is-active" },
-        n1: { o: 0.58 },
-        n2: { o: 0.58 },
-        n3: { o: 0.58 },
-        n4: { o: 0.58 },
+        ...grid("n", false), ...grid("s", false), all: { cls: "is-active", w: 180, from: { w: 0 }, delay: 300, dur: 600 },
+        barN: slice("n", false), barS: slice("s", false), supN: { o: 0 }, supS: { o: 0 }, more: { o: 0 },
       },
     },
     {
@@ -42,11 +62,8 @@ export const lesson: Lesson = {
       body: { vi: "North có 12 mẫu và 10 ca trễ. Chín ca được báo nên Recall là 0,9.", en: "North has twelve examples and ten late orders. Nine are flagged, giving recall 0.9." },
       lines: [3], watch: { focus: "North 9/10" }, verdict: "run", fit: "all",
       scene: {
-        n1: { cls: "is-active" },
-        n2: { o: 0.58 },
-        n3: { o: 0.58 },
-        n4: { o: 0.58 },
-        e01: { p: 1, from: { p: 0 }, dur: 500 },
+        ...grid("n", true, 200), ...grid("s", false), all: { w: 180 },
+        barN: slice("n", true, "is-active"), barS: slice("s", false), supN: { o: 0 }, supS: { o: 0 }, more: { o: 0 },
       },
     },
     {
@@ -54,11 +71,8 @@ export const lesson: Lesson = {
       body: { vi: "South có bốn mẫu và hai ca trễ. Cả hai bị bỏ sót, Recall bằng 0 trong fixture.", en: "South has four examples and two late orders. Both are missed, so recall is zero in this fixture." },
       lines: [5], watch: { focus: "South 0/2" }, verdict: "run", fit: "all",
       scene: {
-        n2: { cls: "is-active" },
-        n3: { o: 0.58 },
-        n4: { o: 0.58 },
-        e01: { p: 1 },
-        e02: { p: 1, from: { p: 0 }, dur: 500 },
+        ...grid("n", true), ...grid("s", true, 200), all: { w: 180 },
+        barN: slice("n", true, "", 0), barS: slice("s", true, "is-bad"), supN: { o: 0 }, supS: { o: 0 }, more: { o: 0 },
       },
     },
     {
@@ -66,11 +80,9 @@ export const lesson: Lesson = {
       body: { vi: "Một mẫu nhỏ khiến metric dễ dao động. Ghi số mẫu và số ca dương tính, rồi đọc hai ca bị bỏ sót.", en: "A tiny slice yields a noisy score. Record sample count and positive support, then inspect both misses." },
       lines: [7], watch: { focus: "Support" }, verdict: "ac", fit: "all",
       scene: {
-        n3: { cls: "is-good" },
-        n4: { o: 0.58 },
-        e01: { p: 1 },
-        e02: { p: 1 },
-        e13: { p: 1, from: { p: 0 }, dur: 500 },
+        ...grid("n", true), ...grid("s", true), all: { w: 180 },
+        barN: slice("n", true, "", 0), barS: slice("s", true, "is-warn", 0),
+        supN: { o: 1, from: { o: 0 }, delay: 300 }, supS: { o: 1, cls: "v-lt", from: { o: 0 }, delay: 640 }, more: { o: 0 },
       },
     },
     {
@@ -78,11 +90,9 @@ export const lesson: Lesson = {
       body: { vi: "Chạy bảng slice rồi thêm dữ liệu South có nhãn trước khi đổi model hoặc Threshold.", en: "Run the slice report and collect more labeled southern examples before tuning the model or threshold." },
       lines: [9], watch: { focus: "Review" }, verdict: "ac", fit: "all",
       scene: {
-        n4: { cls: "is-good" },
-        e01: { p: 1 },
-        e02: { p: 1 },
-        e13: { p: 1 },
-        e24: { p: 1, from: { p: 0 }, dur: 500 },
+        ...grid("n", true), ...grid("s", true), all: { w: 180 },
+        barN: slice("n", true, "", 0), barS: slice("s", true, "is-warn", 0), supN: { o: 1 }, supS: { o: 1, cls: "v-lt" },
+        more: { o: 1, cls: "is-active", from: { o: 0, s: 0.7 }, ease: "back" }, add: draw("", 280), label: send("add", 560),
       },
     },
   ],
@@ -90,13 +100,19 @@ export const lesson: Lesson = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function setup(scene: any, shapes: any) {
-  scene.add("n0", { shape: shapes.block({ label: "16 orders", w: 95, h: 40 }), x: 0, y: 0, shadow: true });
-  scene.add("n1", { shape: shapes.block({ label: "North 9/10", w: 104, h: 40 }), x: -1.65, y: 2.5, shadow: true });
-  scene.add("n2", { shape: shapes.block({ label: "South 0/2", w: 95, h: 40 }), x: 1.65, y: 2.5, shadow: true });
-  scene.add("n3", { shape: shapes.block({ label: "Support", w: 77, h: 40 }), x: -1.65, y: 5, shadow: true });
-  scene.add("n4", { shape: shapes.block({ label: "Review", w: 68, h: 40 }), x: 1.65, y: 5, shadow: true });
-  scene.link("e01", { from: "n0", to: "n1", anchor: "center", arrow: true, bend: 0 });
-  scene.link("e02", { from: "n0", to: "n2", anchor: "center", arrow: true, bend: 0 });
-  scene.link("e13", { from: "n1", to: "n3", anchor: "center", arrow: true, bend: 0 });
-  scene.link("e24", { from: "n2", to: "n4", anchor: "center", arrow: true, bend: 0 });
+  scene.add("all", { shape: shapes.bar({ maxW: 240, label: "all · recall 0.75" }), x: 0, y: 0, w: 180 });
+  scene.add("total", { shape: shapes.pill({ text: "16 orders · 12 late" }), x: 0, y: -2 });
+  scene.add("north", { shape: shapes.pill({ text: "North" }), x: -2.5, y: 1.6 });
+  scene.add("south", { shape: shapes.pill({ text: "South" }), x: 2.5, y: 1.6 });
+  for (let i = 0; i < 12; i++)
+    scene.add(`n${i}`, { shape: shapes.block({ label: i < 10 ? "1" : "0" }), x: -4 + (i % 4), y: 4 + Math.floor(i / 4) * 2.2, shadow: true });
+  for (let i = 0; i < 4; i++)
+    scene.add(`s${i}`, { shape: shapes.block({ label: i < 2 ? "1" : "0" }), x: 2 + (i % 2), y: 4 + Math.floor(i / 2) * 2.2, shadow: true });
+  scene.add("barN", { shape: shapes.bar({ maxW: 220, label: "recall ?" }), x: -2.5, y: 10.2, w: 0 });
+  scene.add("barS", { shape: shapes.bar({ maxW: 220, label: "recall ?" }), x: 2.5, y: 10.2, w: 0 });
+  scene.add("supN", { shape: shapes.pill({ text: "n=12 · positive=10" }), x: -2.5, y: 11.8, o: 0 });
+  scene.add("supS", { shape: shapes.pill({ text: "n=4 · positive=2" }), x: 2.5, y: 11.8, o: 0 });
+  scene.add("more", { shape: shapes.db({ title: "SOUTH DATA", label: "labeled" }), x: 6.7, y: 6.2, o: 0, shadow: true });
+  scene.add("label", { shape: shapes.packet({ text: "+y" }), o: 0, at: 0.5 });
+  scene.link("add", { from: "more", to: "s3", anchor: "center", arrow: true, bend: 0 });
 }
