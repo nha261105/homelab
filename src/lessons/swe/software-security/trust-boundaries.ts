@@ -28,17 +28,26 @@ export const lesson: Lesson = {
     { src: "OWASP", name: "Authorization Cheat Sheet", lv: "★☆☆", url: "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html" },
   ],
   sceneOptions: { unit: 62 },
+  legend: [
+    { cls: "acc", label: { vi: "đang xét", en: "in focus" } },
+    { cls: "tle", label: { vi: "bị từ chối", en: "rejected" } },
+    { cls: "ac", label: { vi: "đã ghi / đã test", en: "written / tested" } },
+  ],
+  entrance: ["client", "api", "db", "auth"],
   steps: [
     {
       title: { vi: "Vẽ đường đi dữ liệu", en: "Draw the data flow" }, kind: "problem",
       body: { vi: "Browser gửi request, API xử lý và DB lưu đơn. Đánh dấu điểm dữ liệu đi từ Client vào server.", en: "The browser sends a request, the API handles it, and the database stores the order. Mark where client data crosses into server code." },
       lines: [1], watch: { state: "Browser" }, verdict: "run", fit: "all",
       scene: {
-        n0: { cls: "is-active" },
-        n1: { o: 0.58 },
-        n2: { o: 0.58 },
-        n3: { o: 0.58 },
-        n4: { o: 0.58 },
+        client: { cls: "is-active", text: "qty: 2" },
+        api: { text: "create()" },
+        auth: { text: "identity", o: 0.5 },
+        db: { text: "empty" },
+        req: { p: 1, from: { p: 0 }, dur: 380 },
+        store: { p: 1, from: { p: 0 }, delay: 640, dur: 380 },
+        pkQty: { follow: "req", at: 0.5, from: { at: 0.14, o: 0 }, text: "qty: 2", o: 1, delay: 280, dur: 420 },
+        boundary: { o: 1, delay: 700 },
       },
     },
     {
@@ -46,11 +55,16 @@ export const lesson: Lesson = {
       body: { vi: "API cần identity do lớp xác thực cung cấp. Test 401 xác nhận không ghi khi thiếu identity.", en: "The API needs an identity supplied by authentication. The 401 test verifies no write without it." },
       lines: [4], watch: { state: "Identity" }, verdict: "run", fit: "all",
       scene: {
-        n1: { cls: "is-active" },
-        n2: { o: 0.58 },
-        n3: { o: 0.58 },
-        n4: { o: 0.58 },
-        edge01: { p: 1, from: { p: 0 }, dur: 450 },
+        client: { text: "qty: 1" },
+        api: { cls: "is-warn", text: "401", delay: 420, fx: "shake" },
+        auth: { cls: "is-warn", text: "null" },
+        db: { text: "empty", o: 0.55 },
+        boundary: { o: 1 },
+        req: { p: 1 },
+        res: { p: 1, from: { p: 0 }, delay: 420, dur: 340, cls: "v-lt" },
+        who: { p: 1, from: { p: 0 }, dur: 380, cls: "v-lt" },
+        pkQty: { follow: "req", at: 0.95, from: { at: 0.14, o: 1 }, text: "qty: 1", o: 0, dur: 300 },
+        pkRes: { follow: "res", at: 0.55, from: { at: 0.14, o: 0 }, text: "401", cls: "is-warn", o: 1, delay: 480, dur: 420 },
       },
     },
     {
@@ -58,11 +72,17 @@ export const lesson: Lesson = {
       body: { vi: "Số lượng phải nguyên dương ở server. Client nhận 422 nếu sai.", en: "Quantity must be a positive integer according to the server. Invalid input receives 422." },
       lines: [8], watch: { state: "Validated qty" }, verdict: "run", fit: "all",
       scene: {
-        n2: { cls: "is-active" },
-        n3: { o: 0.58 },
-        n4: { o: 0.58 },
-        edge01: { p: 1 },
-        edge12: { p: 1, from: { p: 0 }, dur: 450 },
+        client: { text: "qty: 0" },
+        api: { cls: "is-warn", text: "422", delay: 520, fx: "shake" },
+        auth: { cls: "is-active", text: "alice" },
+        db: { text: "empty", o: 0.55 },
+        boundary: { o: 1 },
+        req: { p: 1 },
+        res: { p: 1, from: { p: 0 }, delay: 520, dur: 340, cls: "v-lt" },
+        who: { p: 1, from: { p: 0 }, dur: 380, cls: "v-eq" },
+        pkWho: { follow: "who", at: 0.5, from: { at: 0.14, o: 0 }, o: 1, delay: 120, dur: 380 },
+        pkQty: { follow: "req", at: 0.95, from: { at: 0.14, o: 1 }, text: "qty: 0", o: 0, delay: 200, dur: 300 },
+        pkRes: { follow: "res", at: 0.55, from: { at: 0.14, o: 0 }, text: "422", cls: "is-warn", o: 1, delay: 580, dur: 420 },
       },
     },
     {
@@ -70,11 +90,19 @@ export const lesson: Lesson = {
       body: { vi: "API ghi owner Alice từ identity đã xác thực. Test đọc lại dữ liệu để kiểm tra ranh giới này.", en: "The API uses the authenticated identity to set owner Alice. The test reads back storage to verify that boundary." },
       lines: [11], watch: { state: "DB write" }, verdict: "ac", fit: "all",
       scene: {
-        n3: { cls: "is-good" },
-        n4: { o: 0.58 },
-        edge01: { p: 1 },
-        edge12: { p: 1 },
-        edge23: { p: 1, from: { p: 0 }, dur: 450 },
+        client: { cls: "is-good", text: "qty: 2", delay: 860 },
+        api: { cls: "is-active", text: "201" },
+        auth: { cls: "is-active", text: "alice" },
+        db: { cls: "is-good", text: "#42 alice", delay: 640, fx: { type: "hop", amp: 0.2 } },
+        boundary: { o: 1 },
+        req: { p: 1 },
+        res: { p: 1, from: { p: 0 }, delay: 640, dur: 340, cls: "v-eq" },
+        who: { p: 1, cls: "v-eq" },
+        store: { p: 1, from: { p: 0 }, delay: 320, dur: 340, cls: "v-eq" },
+        pkWho: { follow: "who", at: 0.5, o: 1 },
+        pkQty: { follow: "req", at: 0.95, from: { at: 0.14, o: 1 }, text: "qty: 2", o: 0, dur: 300 },
+        pkRow: { follow: "store", at: 0.5, from: { at: 0.14, o: 0 }, o: 1, delay: 380, dur: 400 },
+        pkRes: { follow: "res", at: 0.55, from: { at: 0.14, o: 0 }, text: "201", cls: "is-good", o: 1, delay: 700, dur: 420 },
       },
     },
     {
@@ -82,11 +110,20 @@ export const lesson: Lesson = {
       body: { vi: "Trên sơ đồ của bạn, nối ba yêu cầu xác thực, validation và quyền sở hữu với assertion tương ứng.", en: "On your diagram, connect authentication, validation, and ownership requirements to their assertions." },
       lines: [13], watch: { state: "3 controls" }, verdict: "ac", fit: "all",
       scene: {
-        n4: { cls: "is-good" },
-        edge01: { p: 1 },
-        edge12: { p: 1 },
-        edge23: { p: 1 },
-        edge34: { p: 1, from: { p: 0 }, dur: 450 },
+        client: { text: "qty: 2" },
+        api: { cls: "is-good", text: "create()", delay: 420 },
+        auth: { cls: "is-good", text: "alice", delay: 200 },
+        db: { cls: "is-good", text: "#42 alice", delay: 640 },
+        boundary: { o: 1 },
+        req: { p: 1 },
+        who: { p: 1, cls: "v-eq" },
+        store: { p: 1, cls: "v-eq" },
+        t401: { cls: "is-good", o: 1, from: { o: 0, s: 0.7 }, dur: 340 },
+        t422: { cls: "is-good", o: 1, from: { o: 0, s: 0.7 }, delay: 220, dur: 340 },
+        tOwner: { cls: "is-good", o: 1, from: { o: 0, s: 0.7 }, delay: 440, dur: 340 },
+        c401: { p: 1, from: { p: 0 }, delay: 160, dur: 340, cls: "v-eq" },
+        c422: { p: 1, from: { p: 0 }, delay: 380, dur: 340, cls: "v-eq" },
+        cOwner: { p: 1, from: { p: 0 }, delay: 600, dur: 340, cls: "v-eq" },
       },
     },
   ],
@@ -94,13 +131,24 @@ export const lesson: Lesson = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function setup(scene: any, shapes: any) {
-  scene.add("n0", { shape: shapes.block({ label: "Browser", w: 86, h: 38 }), x: -1.58, y: 0, shadow: true });
-  scene.add("n1", { shape: shapes.block({ label: "Identity", w: 96, h: 38 }), x: 1.58, y: 0, shadow: true });
-  scene.add("n2", { shape: shapes.block({ label: "Validated qty", w: 146, h: 38 }), x: 1.58, y: 2.55, shadow: true });
-  scene.add("n3", { shape: shapes.block({ label: "DB write", w: 96, h: 38 }), x: -1.58, y: 2.55, shadow: true });
-  scene.add("n4", { shape: shapes.block({ label: "3 controls", w: 116, h: 38 }), x: 0, y: 5.05, shadow: true });
-  scene.link("edge01", { from: "n0", to: "n1", anchor: "center", arrow: true, bend: 0 });
-  scene.link("edge12", { from: "n1", to: "n2", anchor: "center", arrow: true, bend: 0 });
-  scene.link("edge23", { from: "n2", to: "n3", anchor: "center", arrow: true, bend: 0 });
-  scene.link("edge34", { from: "n3", to: "n4", anchor: "center", arrow: true, bend: 0 });
+  scene.add("zone", { shape: shapes.frame({ h: 345, top: -275 }), x: 1.74, y: 0, w: 531, layer: "back" });
+  scene.add("boundary", { shape: shapes.pill({ text: "TRUST BOUNDARY" }), x: -2.5, y: 2.6, o: 0 });
+  scene.add("client", { shape: shapes.browser({ title: "CLIENT", label: "qty: 2" }), x: -5, y: 0, shadow: true });
+  scene.add("api", { shape: shapes.server({ title: "API", label: "create()" }), x: 0, y: 0, shadow: true });
+  scene.add("auth", { shape: shapes.entity({ icon: "lock", title: "AUTH", label: "identity" }), x: 0, y: -5.5, shadow: true });
+  scene.add("db", { shape: shapes.db({ title: "ORDERS DB", label: "empty" }), x: 4.6, y: 0, shadow: true });
+  scene.add("t401", { shape: shapes.tile({ icon: "lock", label: "401 test" }), x: -3.6, y: -5.5, o: 0, shadow: true });
+  scene.add("t422", { shape: shapes.tile({ icon: "filter", label: "422 test" }), x: 0, y: 4.5, o: 0, shadow: true });
+  scene.add("tOwner", { shape: shapes.tile({ icon: "user", label: "owner test" }), x: 4.6, y: 4.5, o: 0, shadow: true });
+  scene.link("req", { from: "client", to: "api", anchor: "center", arrow: true, bend: 0.5 });
+  scene.link("res", { from: "api", to: "client", anchor: "center", arrow: true, bend: 0.5 });
+  scene.link("who", { from: "auth", to: "api", anchor: "center", arrow: true, bend: 0 });
+  scene.link("store", { from: "api", to: "db", anchor: "center", arrow: true, bend: 0 });
+  scene.link("c401", { from: "t401", to: "auth", anchor: "center", arrow: true, bend: 0 });
+  scene.link("c422", { from: "t422", to: "api", anchor: "center", arrow: true, bend: 0 });
+  scene.link("cOwner", { from: "tOwner", to: "db", anchor: "center", arrow: true, bend: 0 });
+  scene.add("pkQty", { shape: shapes.packet({ text: "qty: 2" }), o: 0, follow: "req", at: 0.55 });
+  scene.add("pkRes", { shape: shapes.packet({ text: "201" }), o: 0, follow: "res", at: 0.55 });
+  scene.add("pkWho", { shape: shapes.packet({ text: "alice" }), o: 0, follow: "who", at: 0.55 });
+  scene.add("pkRow", { shape: shapes.packet({ text: "alice·2" }), o: 0, follow: "store", at: 0.55 });
 }

@@ -24,17 +24,25 @@ export const lesson: Lesson = {
     { src: "OWASP", name: "Secrets Management Cheat Sheet", lv: "★☆☆", url: "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html" },
   ],
   sceneOptions: { unit: 62 },
+  legend: [
+    { cls: "acc", label: { vi: "đang xét", en: "in focus" } },
+    { cls: "ac", label: { vi: "được phép", en: "allowed" } },
+    { cls: "tle", label: { vi: "không có quyền", en: "no privilege" } },
+    { cls: "dim", label: { vi: "đã thu hồi", en: "revoked" } },
+  ],
+  entrance: ["app", "role", "orders", "notes", "oldKey"],
   steps: [
     {
       title: { vi: "Tách quyền khỏi thông tin đăng nhập", en: "Separate permissions from login" }, kind: "problem",
       body: { vi: "Dùng role NOLOGIN trong DB lab mới. Hai bảng có mức truy cập khác nhau.", en: "Use a NOLOGIN role in a fresh lab database. The two tables have different access requirements." },
       lines: [1], watch: { state: "App role" }, verdict: "run", fit: "all",
       scene: {
-        n0: { cls: "is-active" },
-        n1: { o: 0.58 },
-        n2: { o: 0.58 },
-        n3: { o: 0.58 },
-        n4: { o: 0.58 },
+        app: { text: "old cred" },
+        role: { cls: "is-active" },
+        orders: { sub: "needs read" },
+        notes: { sub: "private" },
+        login: { p: 1, from: { p: 0 }, delay: 280, dur: 380 },
+        oldLink: { p: 1, from: { p: 0 }, delay: 480, dur: 380 },
       },
     },
     {
@@ -42,11 +50,15 @@ export const lesson: Lesson = {
       body: { vi: "Cấp USAGE cho schema và SELECT chỉ cho orders. App đọc bảng cần thiết.", en: "Grant schema USAGE and SELECT on orders only. The app can read the table it needs." },
       lines: [3], watch: { state: "GRANT orders" }, verdict: "run", fit: "all",
       scene: {
-        n1: { cls: "is-active" },
-        n2: { o: 0.58 },
-        n3: { o: 0.58 },
-        n4: { o: 0.58 },
-        edge01: { p: 1, from: { p: 0 }, dur: 450 },
+        app: { cls: "is-active", text: "old cred" },
+        role: { cls: "is-active" },
+        usage: { o: 1, from: { o: 0, s: 0.7 }, delay: 120, dur: 340, ease: "back" },
+        orders: { cls: "is-good", sub: "GRANT SELECT", delay: 640 },
+        notes: { sub: "no grant", o: 0.55 },
+        login: { p: 1 },
+        oldLink: { p: 1 },
+        toOrders: { p: 1, from: { p: 0 }, delay: 280, dur: 380, cls: "v-eq" },
+        pkSelect: { follow: "toOrders", at: 0.4, from: { at: 0.14, o: 0 }, o: 1, delay: 560, dur: 420 },
       },
     },
     {
@@ -54,11 +66,17 @@ export const lesson: Lesson = {
       body: { vi: "has_table_privilege trả true cho orders và false cho internal_notes.", en: "has_table_privilege returns true for orders and false for internal_notes." },
       lines: [5], watch: { state: "No notes" }, verdict: "run", fit: "all",
       scene: {
-        n2: { cls: "is-active" },
-        n3: { o: 0.58 },
-        n4: { o: 0.58 },
-        edge01: { p: 1 },
-        edge02: { p: 1, from: { p: 0 }, dur: 450 },
+        app: { text: "old cred" },
+        role: { cls: "is-active" },
+        usage: { o: 1 },
+        orders: { cls: "is-good", sub: "SELECT: true", delay: 520 },
+        notes: { cls: "is-warn", sub: "SELECT: false", delay: 800, fx: "shake" },
+        login: { p: 1 },
+        oldLink: { p: 1 },
+        toOrders: { p: 1, cls: "v-eq" },
+        toNotes: { p: 1, from: { p: 0 }, delay: 280, dur: 380, cls: "v-lt" },
+        pkTrue: { follow: "toOrders", at: 0.4, from: { at: 0.14, o: 0 }, o: 1, delay: 200, dur: 420 },
+        pkFalse: { follow: "toNotes", at: 0.4, from: { at: 0.14, o: 0 }, cls: "is-warn", o: 1, delay: 560, dur: 420 },
       },
     },
     {
@@ -66,11 +84,17 @@ export const lesson: Lesson = {
       body: { vi: "Tạo credential mới với đúng role, chuyển App, xác nhận App hoạt động, rồi thu hồi credential cũ. Lệnh SQL minh họa quyền chứ không ghi mật khẩu.", en: "Create new credentials with the same role, switch the app, confirm it works, then revoke the old credentials. The SQL demonstrates grants without storing a password." },
       lines: [8], watch: { state: "Rotate" }, verdict: "ac", fit: "all",
       scene: {
-        n3: { cls: "is-good" },
-        n4: { o: 0.58 },
-        edge01: { p: 1 },
-        edge02: { p: 1 },
-        edge13: { p: 1, from: { p: 0 }, dur: 450 },
+        app: { cls: "is-good", text: "new cred", delay: 420 },
+        role: { cls: "is-active" },
+        usage: { o: 1 },
+        orders: { cls: "is-good", sub: "SELECT: true" },
+        notes: { sub: "SELECT: false", o: 0.55 },
+        oldKey: { cls: "is-out", o: 0.5, delay: 900 },
+        newKey: { cls: "is-good", o: 1, from: { z: 1.2, o: 0 }, dur: 380, ease: "drop", land: true },
+        newLink: { p: 1, from: { p: 0 }, delay: 260, dur: 340, cls: "v-eq" },
+        login: { p: 1 },
+        toOrders: { p: 1, cls: "v-eq" },
+        pkSelect: { follow: "toOrders", at: 0.4, from: { at: 0.14, o: 0 }, o: 1, delay: 560, dur: 420 },
       },
     },
     {
@@ -78,11 +102,17 @@ export const lesson: Lesson = {
       body: { vi: "Chạy với quyền tạo role trong DB lab, rồi lặp lại query kiểm tra sau REVOKE hoặc sau khi chuyển sang role mới.", en: "Run with role-creation privileges in the lab, then repeat the privilege check after REVOKE or after switching roles." },
       lines: [9], watch: { state: "Revoke" }, verdict: "ac", fit: "all",
       scene: {
-        n4: { cls: "is-good" },
-        edge01: { p: 1 },
-        edge02: { p: 1 },
-        edge13: { p: 1 },
-        edge24: { p: 1, from: { p: 0 }, dur: 450 },
+        app: { text: "new cred" },
+        role: { cls: "is-active" },
+        usage: { o: 1 },
+        orders: { cls: "is-warn", sub: "SELECT: false", delay: 520, fx: "shake" },
+        notes: { sub: "SELECT: false", o: 0.55 },
+        oldKey: { cls: "is-out", o: 0.5 },
+        newKey: { o: 1 },
+        newLink: { p: 1, cls: "v-eq" },
+        login: { p: 1 },
+        toOrders: { p: 1, cls: "v-lt" },
+        pkRevoke: { follow: "toOrders", at: 0.4, from: { at: 0.14, o: 0 }, cls: "is-warn", o: 1, delay: 120, dur: 420 },
       },
     },
   ],
@@ -90,13 +120,20 @@ export const lesson: Lesson = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function setup(scene: any, shapes: any) {
-  scene.add("n0", { shape: shapes.block({ label: "App role", w: 96, h: 38 }), x: 0, y: 0, shadow: true });
-  scene.add("n1", { shape: shapes.block({ label: "GRANT orders", w: 136, h: 38 }), x: -1.58, y: 2.55, shadow: true });
-  scene.add("n2", { shape: shapes.block({ label: "No notes", w: 96, h: 38 }), x: 1.58, y: 2.55, shadow: true });
-  scene.add("n3", { shape: shapes.block({ label: "Rotate", w: 76, h: 38 }), x: -1.58, y: 5.1, shadow: true });
-  scene.add("n4", { shape: shapes.block({ label: "Revoke", w: 76, h: 38 }), x: 1.58, y: 5.1, shadow: true });
-  scene.link("edge01", { from: "n0", to: "n1", anchor: "center", arrow: true, bend: 0 });
-  scene.link("edge02", { from: "n0", to: "n2", anchor: "center", arrow: true, bend: 0 });
-  scene.link("edge13", { from: "n1", to: "n3", anchor: "center", arrow: true, bend: 0 });
-  scene.link("edge24", { from: "n2", to: "n4", anchor: "center", arrow: true, bend: 0 });
+  scene.add("app", { shape: shapes.server({ title: "APP", label: "old cred" }), x: -4.6, y: 0, shadow: true });
+  scene.add("role", { shape: shapes.entity({ icon: "users", title: "ROLE · NOLOGIN", label: "swe_reader" }), x: 0, y: 0, shadow: true });
+  scene.add("usage", { shape: shapes.pill({ text: "USAGE: schema" }), x: 0, y: -3.2, o: 0 });
+  scene.add("orders", { shape: shapes.entity({ icon: "table", title: "TABLE", label: "orders", sub: "needs read", w: 192 }), x: 4.6, y: -2.75, shadow: true });
+  scene.add("notes", { shape: shapes.entity({ icon: "table", title: "TABLE", label: "internal_notes", sub: "private", w: 192 }), x: 4.6, y: 2.75, shadow: true });
+  scene.add("oldKey", { shape: shapes.tile({ icon: "key", label: "old cred" }), x: -1.6, y: 5, shadow: true });
+  scene.add("newKey", { shape: shapes.tile({ icon: "key", label: "new cred" }), x: 1.6, y: 5, o: 0, shadow: true });
+  scene.link("login", { from: "app", to: "role", anchor: "center", arrow: true, bend: 0 });
+  scene.link("oldLink", { from: "oldKey", to: "role", anchor: "center", arrow: true, bend: 0 });
+  scene.link("newLink", { from: "newKey", to: "role", anchor: "center", arrow: true, bend: 0 });
+  scene.link("toOrders", { from: "role", to: "orders", anchor: "center", arrow: true, bend: 0 });
+  scene.link("toNotes", { from: "role", to: "notes", anchor: "center", arrow: true, bend: 0 });
+  scene.add("pkSelect", { shape: shapes.packet({ text: "SELECT" }), o: 0, follow: "toOrders", at: 0.4 });
+  scene.add("pkTrue", { shape: shapes.packet({ text: "true" }), o: 0, follow: "toOrders", at: 0.4 });
+  scene.add("pkFalse", { shape: shapes.packet({ text: "false" }), o: 0, follow: "toNotes", at: 0.4 });
+  scene.add("pkRevoke", { shape: shapes.packet({ text: "REVOKE" }), o: 0, follow: "toOrders", at: 0.4 });
 }
