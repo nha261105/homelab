@@ -48,6 +48,11 @@ export const lesson: Lesson = {
     { src: "nginx", name: "Module ngx_http_proxy_module", lv: "★★☆", url: "https://nginx.org/en/docs/http/ngx_http_proxy_module.html" },
   ],
   sceneOptions: { unit: 62 },
+  legend: [
+    { cls: "acc", label: { vi: "request hiện tại", en: "current request" } },
+    { cls: "ac", label: { vi: "đã nhận lượt", en: "served" } },
+  ],
+  entrance: ["client", "proxy", "a", "b"],
   steps: [
     {
       title: { vi: "Một điểm vào", en: "One public entry point" }, kind: "problem",
@@ -59,6 +64,7 @@ export const lesson: Lesson = {
       scene: {
         incoming: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
         proxy: { cls: "is-active" },
+        request: { follow: "incoming", at: 0.55, from: { at: 0.14, o: 0 }, dur: 420, o: 1, cls: "is-active" },
       },
     },
     {
@@ -70,8 +76,9 @@ export const lesson: Lesson = {
       lines: [1, 7, 8, 11, 15], watch: { request: 1, target: "A", a: 1, b: 0 }, verdict: "run", fit: "all",
       scene: {
         incoming: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
-        toA: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
+        toA: { p: 1, from: { p: 0 }, delay: 260, dur: 420, cls: "v-eq" },
         a: { cls: "is-active" },
+        request: { follow: "toA", at: 0.55, from: { at: 0.14, o: 0 }, delay: 260, dur: 420, o: 1, cls: "is-active" },
       },
     },
     {
@@ -83,8 +90,9 @@ export const lesson: Lesson = {
       lines: [7, 9, 12, 15], watch: { request: 2, target: "B", a: 1, b: 1 }, verdict: "run", fit: "all",
       scene: {
         incoming: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
-        toB: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
+        toB: { p: 1, from: { p: 0 }, delay: 260, dur: 420, cls: "v-eq" },
         b: { cls: "is-active" },
+        request: { follow: "toB", at: 0.55, from: { at: 0.14, o: 0 }, delay: 260, dur: 420, o: 1, cls: "is-active" },
       },
     },
     {
@@ -96,8 +104,9 @@ export const lesson: Lesson = {
       lines: [8, 11, 14, 15], watch: { request: 3, target: "A", a: 2, b: 1 }, verdict: "run", fit: "all",
       scene: {
         incoming: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
-        toA: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
+        toA: { p: 1, from: { p: 0 }, delay: 260, dur: 420, cls: "v-eq" },
         a: { cls: "is-active" },
+        request: { follow: "toA", at: 0.55, from: { at: 0.14, o: 0 }, delay: 260, dur: 420, o: 1, cls: "is-active" },
       },
     },
     {
@@ -109,9 +118,10 @@ export const lesson: Lesson = {
       lines: [8, 9, 11, 12, 15], watch: { request: 4, target: "B", a: 2, b: 2 }, verdict: "ac", fit: "all",
       scene: {
         incoming: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
-        toB: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
+        toB: { p: 1, from: { p: 0 }, delay: 260, dur: 420, cls: "v-eq" },
         b: { cls: "is-good", fx: { type: "hop", amp: 0.22, delay: 350 } },
         totals: { o: 1, cls: "is-good" },
+        request: { follow: "toB", at: 0.55, from: { at: 0.14, o: 0 }, delay: 260, dur: 420, o: 1, cls: "is-active" },
       },
     },
     {
@@ -122,6 +132,7 @@ export const lesson: Lesson = {
       },
       lines: [7, 8, 9, 15], watch: { a: 2, b: 2 }, verdict: "ac", fit: "all",
       scene: {
+        incoming: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
         toA: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
         toB: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
         totals: { o: 1 },
@@ -132,12 +143,13 @@ export const lesson: Lesson = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function setup(scene: any, shapes: any) {
-  scene.add("client", { shape: shapes.block({ label: "Client", w: 96, h: 42 }), x: 0, y: 0, shadow: true });
-  scene.add("proxy", { shape: shapes.block({ label: "Proxy", w: 104, h: 42 }), x: 0, y: 2.7, shadow: true });
-  scene.add("a", { shape: shapes.block({ label: "App A", w: 100, h: 42 }), x: -1.65, y: 5.5, shadow: true });
-  scene.add("b", { shape: shapes.block({ label: "App B", w: 100, h: 42 }), x: 1.65, y: 5.5, shadow: true });
-  scene.add("totals", { shape: shapes.pill({ text: "A: 2 / B: 2" }), x: 0, y: 7.15, o: 0 });
-  scene.link("incoming", { from: "client", to: "proxy", anchor: "center", arrow: true, bend: 0 });
-  scene.link("toA", { from: "proxy", to: "a", anchor: "center", arrow: true, bend: 0 });
-  scene.link("toB", { from: "proxy", to: "b", anchor: "center", arrow: true, bend: 0 });
+  scene.add("client", { shape: shapes.browser({ label: "curl :8082", sub: "client" }), x: -3.6, y: 0.4, shadow: true });
+  scene.add("proxy", { shape: shapes.entity({ icon: "balancer", title: "PROXY", label: "orders", sub: "round robin" }), x: 0, y: 5.9, shadow: true });
+  scene.add("a", { shape: shapes.server({ label: "A :8080", sub: "instance" }), x: -3.6, y: 5.9, shadow: true });
+  scene.add("b", { shape: shapes.server({ label: "B :8081", sub: "instance" }), x: 3.6, y: 5.9, shadow: true });
+  scene.add("totals", { shape: shapes.pill({ text: "A: 2 / B: 2" }), x: 3.6, y: 0.4, o: 0 });
+  scene.add("request", { shape: shapes.packet({ text: "GET", icon: "doc" }), x: -3.6, y: 0.4, o: 0, at: 0.5 });
+  scene.link("incoming", { from: "client", to: "proxy", anchor: "center", arrow: true, bend: 0.14 });
+  scene.link("toA", { from: "proxy", to: "a", anchor: "center", arrow: true, bend: -0.18 });
+  scene.link("toB", { from: "proxy", to: "b", anchor: "center", arrow: true, bend: 0.18 });
 }

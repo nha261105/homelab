@@ -34,6 +34,11 @@ export const lesson: Lesson = {
     { src: "MDN", name: "Overview of HTTP", lv: "★★☆", url: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Overview" },
   ],
   sceneOptions: { unit: 62 },
+  legend: [
+    { cls: "acc", label: { vi: "đang xử lý", en: "active" } },
+    { cls: "ac", label: { vi: "phản hồi", en: "response" } },
+  ],
+  entrance: ["browser", "dns", "proxy", "app", "db"],
   steps: [
     {
       title: { vi: "Browser cần đơn 42", en: "The browser needs order 42" }, kind: "problem",
@@ -56,7 +61,9 @@ export const lesson: Lesson = {
       scene: {
         dns: { cls: "is-active" },
         lookup: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
-        resolved: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
+        resolved: { p: 1, from: { p: 0 }, delay: 260, dur: 420, cls: "v-eq" },
+        dnsQuery: { follow: "lookup", at: 0.95, from: { at: 0.14, o: 1 }, dur: 420, o: 0, cls: "is-active" },
+        dnsAnswer: { follow: "resolved", at: 0.56, from: { at: 0.14, o: 0 }, delay: 260, dur: 420, o: 1, cls: "is-good" },
       },
     },
     {
@@ -69,7 +76,9 @@ export const lesson: Lesson = {
       scene: {
         proxy: { cls: "is-active" },
         toProxy: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
-        forward: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
+        forward: { p: 1, from: { p: 0 }, delay: 260, dur: 420, cls: "" },
+        request: { follow: "toProxy", at: 0.54, from: { at: 0.14, o: 0 }, dur: 420, o: 1, cls: "is-active" },
+        forwarded: { follow: "forward", at: 0.54, from: { at: 0.14, o: 0 }, delay: 260, dur: 420, o: 1, cls: "is-active" },
       },
     },
     {
@@ -82,8 +91,10 @@ export const lesson: Lesson = {
       scene: {
         app: { cls: "is-active" },
         sql: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
-        row: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
+        row: { p: 1, from: { p: 0 }, delay: 260, dur: 420, cls: "v-eq" },
         db: { cls: "is-good" },
+        dbQuery: { follow: "sql", at: 0.95, from: { at: 0.14, o: 1 }, dur: 420, o: 0, cls: "is-active" },
+        record: { follow: "row", at: 0.54, from: { at: 0.14, o: 0 }, delay: 260, dur: 420, o: 1, cls: "is-good" },
       },
     },
     {
@@ -95,8 +106,9 @@ export const lesson: Lesson = {
       lines: [8], watch: { id: 42, status: 200 }, verdict: "ac", fit: "all",
       scene: {
         reply: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
-        deliver: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
-        status: { o: 1, cls: "is-good" },
+        deliver: { p: 1, from: { p: 0 }, delay: 260, dur: 420, cls: "v-eq" },
+        response: { follow: "reply", at: 0.54, from: { at: 0.14, o: 0 }, dur: 420, o: 1, cls: "is-good" },
+        status: { follow: "deliver", at: 0.54, from: { at: 0.14, o: 0 }, delay: 260, dur: 420, o: 1, cls: "is-good" },
       },
     },
     {
@@ -107,10 +119,16 @@ export const lesson: Lesson = {
       },
       lines: [8], watch: { ip: "192.0.2.10", id: 42, status: 200 }, verdict: "ac", fit: "all",
       scene: {
+        lookup: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
+        resolved: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
         toProxy: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
         forward: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
         sql: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
-        status: { o: 1, cls: "is-good" },
+        row: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
+        reply: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
+        deliver: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
+        response: { follow: "reply", at: 0.54, from: { at: 0.14, o: 0 }, o: 1, cls: "is-good" },
+        status: { follow: "deliver", at: 0.54, from: { at: 0.14, o: 0 }, o: 1, cls: "is-good" },
       },
     },
   ],
@@ -118,18 +136,25 @@ export const lesson: Lesson = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function setup(scene: any, shapes: any) {
-  scene.add("browser", { shape: shapes.block({ label: "Browser", w: 104, h: 42 }), x: -1.7, y: 0, shadow: true });
-  scene.add("dns", { shape: shapes.block({ label: "DNS", w: 92, h: 42 }), x: 1.7, y: 0, shadow: true });
-  scene.add("proxy", { shape: shapes.block({ label: "Proxy", w: 104, h: 42 }), x: -1.7, y: 2.55, shadow: true });
-  scene.add("app", { shape: shapes.block({ label: "App", w: 92, h: 42 }), x: 1.7, y: 2.55, shadow: true });
-  scene.add("db", { shape: shapes.block({ label: "DB", w: 92, h: 42 }), x: 1.7, y: 5, shadow: true });
-  scene.add("status", { shape: shapes.block({ label: "200 OK", w: 104, h: 42 }), x: -1.7, y: 5, o: 0, shadow: true });
-  scene.link("lookup", { from: "browser", to: "dns", anchor: "center", arrow: true, bend: 0.1 });
-  scene.link("resolved", { from: "dns", to: "browser", anchor: "center", arrow: true, bend: 0.25 });
-  scene.link("toProxy", { from: "browser", to: "proxy", anchor: "center", arrow: true, bend: 0 });
-  scene.link("forward", { from: "proxy", to: "app", anchor: "center", arrow: true, bend: -0.18 });
-  scene.link("sql", { from: "app", to: "db", anchor: "center", arrow: true, bend: -0.18 });
-  scene.link("row", { from: "db", to: "app", anchor: "center", arrow: true, bend: -0.18 });
-  scene.link("reply", { from: "app", to: "proxy", anchor: "center", arrow: true, bend: -0.18 });
-  scene.link("deliver", { from: "proxy", to: "browser", anchor: "center", arrow: true, bend: 0.28 });
+  scene.add("browser", { shape: shapes.browser({ label: "GET /orders/42" }), x: -5, y: 0.2, shadow: true });
+  scene.add("dns", { shape: shapes.entity({ icon: "dns", title: "DNS", label: "recursive", sub: "resolver" }), x: -5, y: 6.7, shadow: true });
+  scene.add("proxy", { shape: shapes.entity({ icon: "gateway", title: "PROXY", label: "HTTPS :443" }), x: 0, y: 0.2, shadow: true });
+  scene.add("app", { shape: shapes.server({ label: "orders", sub: "route handler" }), x: 0, y: 6.7, shadow: true });
+  scene.add("db", { shape: shapes.db({ title: "DATABASE", label: "orders/42", sub: "JSON fixture" }), x: 5, y: 6.7, shadow: true });
+  scene.add("dnsQuery", { shape: shapes.packet({ text: "A?", icon: "dns" }), x: -5, y: 0.2, o: 0, at: 0.5 });
+  scene.add("dnsAnswer", { shape: shapes.packet({ text: "IP", icon: "globe" }), x: -5, y: 6.7, o: 0, at: 0.5 });
+  scene.add("request", { shape: shapes.packet({ text: "GET", icon: "doc" }), x: -5, y: 0.2, o: 0, at: 0.5 });
+  scene.add("forwarded", { shape: shapes.packet({ text: "GET", icon: "doc" }), x: 0, y: 0.2, o: 0, at: 0.5 });
+  scene.add("dbQuery", { shape: shapes.packet({ text: "read", icon: "doc" }), x: 0, y: 6.7, o: 0, at: 0.5 });
+  scene.add("record", { shape: shapes.packet({ text: "42", icon: "doc" }), x: 5, y: 6.7, o: 0, at: 0.5 });
+  scene.add("response", { shape: shapes.packet({ text: "200", icon: "doc" }), x: 0, y: 6.7, o: 0, at: 0.5 });
+  scene.add("status", { shape: shapes.packet({ text: "200", icon: "check" }), x: 0, y: 0.2, o: 0, at: 0.5 });
+  scene.link("lookup", { from: "browser", to: "dns", anchor: "center", arrow: true, bend: 0.16 });
+  scene.link("resolved", { from: "dns", to: "browser", anchor: "center", arrow: true, bend: -0.16 });
+  scene.link("toProxy", { from: "browser", to: "proxy", anchor: "center", arrow: true, bend: 0.16 });
+  scene.link("forward", { from: "proxy", to: "app", anchor: "center", arrow: true, bend: 0.16 });
+  scene.link("sql", { from: "app", to: "db", anchor: "center", arrow: true, bend: 0.16 });
+  scene.link("row", { from: "db", to: "app", anchor: "center", arrow: true, bend: -0.16 });
+  scene.link("reply", { from: "app", to: "proxy", anchor: "center", arrow: true, bend: -0.16 });
+  scene.link("deliver", { from: "proxy", to: "browser", anchor: "center", arrow: true, bend: -0.16 });
 }

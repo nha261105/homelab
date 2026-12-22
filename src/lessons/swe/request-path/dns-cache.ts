@@ -28,6 +28,12 @@ export const lesson: Lesson = {
     { src: "ISC", name: "BIND 9 Manual Pages", lv: "★★☆", url: "https://bind9.readthedocs.io/en/latest/manpages.html" },
   ],
   sceneOptions: { unit: 62 },
+  legend: [
+    { cls: "acc", label: { vi: "đang tra", en: "querying" } },
+    { cls: "tle", label: { vi: "Cache Miss", en: "cache miss" } },
+    { cls: "ac", label: { vi: "Cache Hit", en: "cache hit" } },
+  ],
+  entrance: ["client", "resolver", "authority", "ttl"],
   steps: [
     {
       title: { vi: "Client cần một IP", en: "The client needs an IP" }, kind: "problem",
@@ -39,7 +45,8 @@ export const lesson: Lesson = {
       scene: {
         client: { cls: "is-active" },
         query: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
-        ttl: { text: "TTL = 60 s" },
+        queryPacket: { follow: "query", at: 0.55, from: { at: 0.14, o: 0 }, dur: 420, o: 1, cls: "is-active" },
+        ttl: { w: 180, sub: "60 s", cls: "is-active" },
       },
     },
     {
@@ -50,10 +57,13 @@ export const lesson: Lesson = {
       },
       lines: [1], watch: { now: 0, cache: "MISS", ttl: 60 }, verdict: "run", fit: "all",
       scene: {
-        resolver: { cls: "is-active" },
+        resolver: { cls: "is-warn" },
+        authority: { cls: "is-active" },
         miss: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
-        returnRecord: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
-        ttl: { o: 1, text: "TTL = 60 s" },
+        returnRecord: { p: 1, from: { p: 0 }, delay: 260, dur: 420, cls: "v-eq" },
+        queryPacket: { follow: "miss", at: 0.95, from: { at: 0.14, o: 1 }, dur: 420, o: 0, cls: "is-warn" },
+        recordPacket: { follow: "returnRecord", at: 0.55, from: { at: 0.14, o: 0 }, delay: 260, dur: 420, o: 1, cls: "is-good" },
+        ttl: { w: 180, sub: "60 s", cls: "is-good" },
       },
     },
     {
@@ -64,8 +74,10 @@ export const lesson: Lesson = {
       },
       lines: [1, 2, 3], watch: { now: 25, cache: "HIT", ttl: 35 }, verdict: "run", fit: "all",
       scene: {
+        resolver: { cls: "is-good" },
         answer: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
-        ttl: { o: 1, text: "TTL = 35 s", cls: "is-good" },
+        recordPacket: { follow: "answer", at: 0.55, from: { at: 0.14, o: 0 }, dur: 420, o: 1, cls: "is-good" },
+        ttl: { w: 105, sub: "35 s", cls: "is-active" },
       },
     },
     {
@@ -76,9 +88,13 @@ export const lesson: Lesson = {
       },
       lines: [3], watch: { now: 60, cache: "MISS", ttl: 60 }, verdict: "ac", fit: "all",
       scene: {
+        resolver: { cls: "is-warn" },
+        authority: { cls: "is-active" },
         miss: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
-        returnRecord: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
-        ttl: { o: 1, text: "TTL = 60 s", cls: "is-active" },
+        returnRecord: { p: 1, from: { p: 0 }, delay: 260, dur: 420, cls: "v-eq" },
+        queryPacket: { follow: "miss", at: 0.95, from: { at: 0.14, o: 1 }, dur: 420, o: 0, cls: "is-warn" },
+        recordPacket: { follow: "returnRecord", at: 0.55, from: { at: 0.14, o: 0 }, delay: 260, dur: 420, o: 1, cls: "is-good" },
+        ttl: { w: 180, sub: "60 s", cls: "is-active" },
       },
     },
     {
@@ -89,8 +105,10 @@ export const lesson: Lesson = {
       },
       lines: [1, 3], watch: { now: 61, cache: "HIT", ttl: 59 }, verdict: "ac", fit: "all",
       scene: {
+        resolver: { cls: "is-good" },
         answer: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
-        ttl: { o: 1, text: "TTL = 59 s", cls: "is-good" },
+        recordPacket: { follow: "answer", at: 0.55, from: { at: 0.14, o: 0 }, dur: 420, o: 1, cls: "is-good" },
+        ttl: { w: 177, sub: "59 s", cls: "is-good" },
       },
     },
   ],
@@ -98,12 +116,14 @@ export const lesson: Lesson = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function setup(scene: any, shapes: any) {
-  scene.add("client", { shape: shapes.block({ label: "Client", w: 94, h: 42 }), x: -2.27, y: 0, shadow: true });
-  scene.add("resolver", { shape: shapes.block({ label: "Resolver", w: 112, h: 42 }), x: 0, y: 0, shadow: true });
-  scene.add("authority", { shape: shapes.block({ label: "Authority", w: 112, h: 42 }), x: 2.27, y: 0, shadow: true });
-  scene.add("ttl", { shape: shapes.block({ label: "TTL = 60 s", w: 126, h: 42 }), x: 0, y: 3.1, o: 0, shadow: true });
-  scene.link("query", { from: "client", to: "resolver", anchor: "center", arrow: true, bend: 0 });
-  scene.link("miss", { from: "resolver", to: "authority", anchor: "center", arrow: true, bend: 0.15 });
-  scene.link("returnRecord", { from: "authority", to: "resolver", anchor: "center", arrow: true, bend: 0.25 });
-  scene.link("answer", { from: "resolver", to: "client", anchor: "center", arrow: true, bend: 0.3 });
+  scene.add("client", { shape: shapes.browser({ label: "example.org", sub: "A lookup" }), x: -5, y: 0.6, shadow: true });
+  scene.add("resolver", { shape: shapes.entity({ icon: "dns", title: "RESOLVER", label: "recursive", sub: "DNS cache" }), x: 0, y: 0.6, shadow: true });
+  scene.add("authority", { shape: shapes.entity({ icon: "dns", title: "AUTHORITY", label: "example.org", sub: "A record" }), x: 5, y: 0.6, shadow: true });
+  scene.add("ttl", { shape: shapes.bar({ maxW: 180, label: "TTL", sub: "60 s" }), x: 0, y: 5.8, w: 180, shadow: true });
+  scene.add("queryPacket", { shape: shapes.packet({ text: "A?", icon: "dns" }), x: -5, y: 0.6, o: 0, at: 0.5 });
+  scene.add("recordPacket", { shape: shapes.packet({ text: "IP", icon: "doc" }), x: 5, y: 0.6, o: 0, at: 0.5 });
+  scene.link("query", { from: "client", to: "resolver", anchor: "center", arrow: true, bend: 0.16 });
+  scene.link("miss", { from: "resolver", to: "authority", anchor: "center", arrow: true, bend: 0.16 });
+  scene.link("returnRecord", { from: "authority", to: "resolver", anchor: "center", arrow: true, bend: -0.16 });
+  scene.link("answer", { from: "resolver", to: "client", anchor: "center", arrow: true, bend: -0.16 });
 }
