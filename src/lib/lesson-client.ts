@@ -32,6 +32,7 @@ export async function initLesson(signal: AbortSignal) {
   const stepContent = $("#stepContent");
   const stepCard = $("#stepCard");
   const mobile = matchMedia("(max-width: 760px)");
+  const viewport = $("#sceneViewport");
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const nextLesson = document.querySelector<HTMLAnchorElement>("#lessonFinish a");
   const finish = $<HTMLButtonElement>("#finishLesson");
@@ -47,6 +48,62 @@ export async function initLesson(signal: AbortSignal) {
   placeExplanation();
   let entered = false;
 
+  /* Phones: a wide scene squeezed into ~340px has unreadable labels. Draw it at a readable size in a
+     sideways-scrolling viewport instead, and scroll to what the step highlights. */
+  const READABLE = 0.74; // screen px per scene px
+  let widest: [number, number] | null = null; // largest view over all steps
+  const wide = () => viewport.classList.contains("wide");
+
+  function measureSteps(): [number, number] {
+    const size: [number, number] = [0, 0];
+    for (const s of L.steps) {
+      scene.state(s.scene, { animate: false });
+      const v = scene.viewOf(s.fit ?? "all");
+      size[0] = Math.max(size[0], v[2]);
+      size[1] = Math.max(size[1], v[3]);
+    }
+    return size;
+  }
+
+  function sizeViewport() {
+    viewport.classList.remove("wide", "more-l", "more-r");
+    if (!mobile.matches) return;
+    widest ??= measureSteps();
+    const [w, h] = widest;
+    if (Math.min(viewport.clientWidth / w, viewport.clientHeight / h) >= 0.6) return;
+    viewport.style.setProperty("--scene-w", `${Math.round(w * READABLE)}px`);
+    viewport.style.setProperty("--scene-h", `${Math.round(h * READABLE)}px`);
+    viewport.classList.add("wide");
+  }
+
+  function markEdges() {
+    const max = viewport.scrollWidth - viewport.clientWidth;
+    viewport.classList.toggle("more-l", wide() && viewport.scrollLeft > 4);
+    viewport.classList.toggle("more-r", wide() && viewport.scrollLeft < max - 4);
+  }
+  viewport.addEventListener("scroll", markEdges, { signal, passive: true });
+
+  /** Scroll to the nodes this step highlights, preferring the ones that just changed. */
+  function followStep(i: number, animate: boolean) {
+    if (!wide()) return;
+    const clsOf = (k: number, id: string) => String((L.steps[k]?.scene[id] as { cls?: string } | undefined)?.cls ?? "");
+    const lit = Object.keys(L.steps[i].scene).filter((id) => /is-(active|good|warn|bad)/.test(clsOf(i, id)) && scene.isPlaced(id));
+    const changed = lit.filter((id) => clsOf(i, id) !== clsOf(i - 1, id));
+    const view = scene.viewOf(L.steps[i].fit ?? "all");
+    const W = viewport.scrollWidth, scale = Math.min(W / view[2], viewport.clientHeight / view[3]);
+    const ids = changed.length ? changed : lit;
+    let focus = scene.viewOf(ids.length ? ids : "all");
+    if (ids.length > 1 && focus[2] * scale > viewport.clientWidth) {
+      // too far apart to show together: go to the one that lands last, where the step concludes
+      const delay = (id: string) => (L.steps[i].scene[id] as { delay?: number }).delay ?? 0;
+      focus = scene.viewOf([ids.reduce((a, b) => (delay(b) > delay(a) ? b : a))]);
+    }
+    const x = (focus[0] + focus[2] / 2 - view[0]) * scale + (W - view[2] * scale) / 2;
+    viewport.scrollTo({ left: x - viewport.clientWidth / 2, behavior: animate && !reducedMotion.matches ? "smooth" : "instant" });
+    markEdges();
+  }
+  sizeViewport();
+
   const entrance = (map: Record<string, Record<string, unknown>>) => {
     const m = { ...map };
     (L.entrance ?? []).forEach((id, k) => { m[id] = { ...(m[id] || {}), from: { z: 1.6, o: 0 }, delay: k * 70, dur: 520, ease: "drop", land: true }; });
@@ -60,6 +117,7 @@ export async function initLesson(signal: AbortSignal) {
       scene.state({}, { animate: false, fit: s.fit });
       scene.state(entrance(s.scene), { animate: true, fit: s.fit });
     } else scene.state(s.scene, { animate, fit: s.fit });
+    followStep(i, animate);
   }
 
   function showStep(i: number, { animate }: { animate: boolean }) {
@@ -121,6 +179,13 @@ export async function initLesson(signal: AbortSignal) {
   }
 
   const player = createPlayer({ count: L.steps.length, onStep: showStep, keys: false, signal });
+  let lastWidth = innerWidth;
+  addEventListener("resize", () => {
+    if (innerWidth === lastWidth) return; // phones fire this when the address bar hides
+    lastWidth = innerWidth;
+    sizeViewport();
+    paintScene(player.index, false);
+  }, { signal });
   function setNavigation(index: number, playing: boolean) {
     const last = index === L.steps.length - 1;
     for (const id of ["#prev", "#prevArrow", "#mobilePrev"]) $<HTMLButtonElement>(id).disabled = index === 0;
@@ -184,7 +249,7 @@ export async function initLesson(signal: AbortSignal) {
     pan.scrollLeft = (pan.scrollWidth - pan.clientWidth) / 2;
     pan.scrollTop = (pan.scrollHeight - pan.clientHeight) / 2;
   }, { signal });
-  zoom.addEventListener("close", () => $("#sceneViewport").append(svg), { signal });
+  zoom.addEventListener("close", () => { viewport.append(svg); followStep(player.index, false); }, { signal });
   zoom.addEventListener("click", (e) => { if (e.target === zoom) zoom.close(); }, { signal });
 
   const wrap = $("#wrapCode");

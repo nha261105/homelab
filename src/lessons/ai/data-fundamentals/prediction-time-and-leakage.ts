@@ -24,7 +24,7 @@ export const lesson: Lesson = {
   practice: [
     { src: "scikit-learn", name: "Common pitfalls and recommended practices", lv: "★☆☆", url: "https://scikit-learn.org/stable/common_pitfalls.html" },
   ],
-  sceneOptions: { unit: 62 },
+  sceneOptions: { pad: 42, unit: 62 },
   legend: [
     { cls: "acc", label: { vi: "đã có lúc dự đoán", en: "available at cutoff" } },
     { cls: "ac", label: { vi: "đã kiểm tra", en: "audited" } },

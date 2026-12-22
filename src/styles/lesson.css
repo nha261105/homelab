@@ -26,6 +26,12 @@
 .goal b { color: var(--fg); }
 .scene-viewport { position: relative; flex: 1; min-height: 240px; }
 .scene-viewport #scene { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* phones, scenes too wide to read when squeezed (set by lesson-client.ts) */
+.scene-viewport.wide { --fade-l: 0px; --fade-r: 0px; overflow: auto hidden; scrollbar-width: none; overscroll-behavior-x: contain;
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent); }
+.scene-viewport.wide.more-l { --fade-l: 26px; }
+.scene-viewport.wide.more-r { --fade-r: 26px; }
+.scene-viewport.wide #scene { right: auto; width: max(100%, var(--scene-w)); }
 .scene-dialog { width: min(1160px, calc(100% - 24px)); max-height: calc(100dvh - 24px); }
 .scene-pan { margin-top: 12px; width: 100%; height: min(68dvh, 690px); overflow: auto; overscroll-behavior: contain;
   position: relative; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
@@ -170,6 +176,7 @@ pre.code .ln.hl .no { background: var(--code-active); color: var(--acc); box-sha
   .stat-k, .stat-v { white-space: normal; overflow-wrap: anywhere; }
   .stat-v { font-size: 13px; }
   .scene-viewport { min-height: 0; height: clamp(175px, 27dvh, 230px); }
+  .scene-viewport.wide { height: clamp(200px, var(--scene-h), 400px); }
   .probs a { flex-wrap: wrap; gap: 4px 10px; }
   .probs a > span { overflow-wrap: anywhere; }
   .probs .src { white-space: normal; }

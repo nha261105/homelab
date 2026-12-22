@@ -137,6 +137,7 @@ aliases such as `cache` → `zap` work too. Need one that is missing? Add it to 
 - Out-and-back on the same pair of nodes (query → answer): send the first packet to `at: 0.95, o: 0` (from `o: 1`) so it is gone
   before the reply appears; two packets on parallel links otherwise stack on top of each other.
 - A node with a link leaving from its bottom has no `sub` (the link would cross it): put that text in a `pill` above the node (`y` − 3.2).
+- Phones: a scene that would shrink below 0.6 is drawn at 0.74 and scrolls sideways to the nodes whose colour class changed in the step (`followStep` in `lesson-client.ts`). Always give the node a step is about an `is-*` class, and give the conclusion the largest `delay`.
 - Faded nodes: `fit: "all"` skips anything with `o` below 0.5, so it is cut at the edge. Fade to 0.5 or more, or hide with `o: 0`. A faded base `o` in `setup` also returns in every step that does not set `o`.
 - Never shrink `h`/`depth` of `entity`, `db`, `doc` to make a scene fit: labels get cut. The camera already scales the scene.
 - A packet shows the value **of that step**, and a wrong or stale result is `is-warn`/`is-bad`, never `is-good`.

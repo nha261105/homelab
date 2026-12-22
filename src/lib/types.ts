@@ -53,7 +53,7 @@ export interface Lesson {
   practice: { src: string; name: string; lv: string; url: string }[];
   steps: Step[];
   /** Scene options passed to createScene. */
-  sceneOptions?: { unit?: number; mode?: "flat" | "iso"; view?: [number, number, number, number] };
+  sceneOptions?: { unit?: number; mode?: "flat" | "iso"; view?: [number, number, number, number]; pad?: number };
   /** Colour legend under the scene: class name → label. */
   legend?: { cls: "acc" | "ac" | "wa" | "tle" | "dim"; label: L10n }[];
   /** Ids dropped onto the floor one after another on first paint. */

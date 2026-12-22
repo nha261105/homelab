@@ -460,6 +460,10 @@ export function createScene(svg, options = {}) {
     fx: (id, f) => { addFx(get(id), f, now()); wake(); return api; },
     camera,
     fit: (ids, opt) => camera(fitBox(ids), opt),
+    /** The view [x, y, w, h] that `fit` would use, measured at the end of running tweens. */
+    viewOf: fitBox,
+    /** True for nodes with their own position (not links, not packets following a link). */
+    isPlaced: (id) => { const n = nodes.get(id); return !!n && n.kind === "node" && !n.follow && !!n.shape.box; },
     project,
     node: get,
     nodes,
