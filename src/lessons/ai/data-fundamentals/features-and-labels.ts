@@ -27,17 +27,26 @@ export const lesson: Lesson = {
     { src: "Google", name: "Machine Learning Crash Course", lv: "★☆☆", url: "https://developers.google.com/machine-learning/crash-course" },
   ],
   sceneOptions: { unit: 62 },
+  legend: [
+    { cls: "acc", label: { vi: "đang dùng", en: "in use" } },
+    { cls: "ac", label: { vi: "hợp lệ", en: "valid" } },
+    { cls: "tle", label: { vi: "chưa biết", en: "unknown" } },
+    { cls: "wa", label: { vi: "chỉ có về sau", en: "only known later" } },
+  ],
+  entrance: ["app", "x", "router", "agent", "data"],
   steps: [
     {
       title: { vi: "Chốt lúc cần dự đoán", en: "Set the prediction time" }, kind: "problem",
       body: { vi: "App cần chuyển Ticket tới đúng nhóm khi khách vừa gửi yêu cầu. Dữ liệu lịch sử có cả thông tin lúc nhận và kết quả xử lý về sau.", en: "The app must route each ticket when it arrives. Historical records contain both intake data and the eventual resolution." },
       lines: [1, 2], watch: { focus: "Ticket 42" }, verdict: "run", fit: "all",
       scene: {
-        n0: { cls: "is-active" },
-        n1: { o: 0.58 },
-        n2: { o: 0.58 },
-        n3: { o: 0.58 },
-        n4: { o: 0.58 },
+        app: { cls: "is-active" },
+        x: { text: "—", o: 0.58 },
+        router: { text: "team ?", cls: "is-warn", delay: 500 },
+        agent: { text: "—", o: 0.58 },
+        data: { text: "history", o: 0.58 },
+        in: { p: 1, from: { p: 0 }, dur: 380 },
+        t42: { follow: "in", at: 0.5, from: { at: 0.14, o: 0 }, o: 1, delay: 280, dur: 420 },
       },
     },
     {
@@ -45,11 +54,14 @@ export const lesson: Lesson = {
       body: { vi: "Ticket 42 đến từ mobile với nội dung cannot pay. Cả channel và message có thể dùng làm Feature ngay lúc dự đoán.", en: "Ticket 42 arrives on mobile with the message cannot pay. Both channel and message are available features at prediction time." },
       lines: [2, 9], watch: { focus: "2 features" }, verdict: "run", fit: "all",
       scene: {
-        n1: { cls: "is-active" },
-        n2: { o: 0.58 },
-        n3: { o: 0.58 },
-        n4: { o: 0.58 },
-        e01: { p: 1, from: { p: 0 }, dur: 500 },
+        app: { cls: "is-active" },
+        x: { text: "mobile · cannot pay", cls: "is-active", delay: 280 },
+        router: { text: "team ?", cls: "is-active", delay: 700 },
+        agent: { text: "—", o: 0.58 },
+        data: { text: "history", o: 0.58 },
+        in: { p: 1 },
+        pred: { p: 1, from: { p: 0 }, delay: 320, dur: 400 },
+        feat: { follow: "pred", at: 0.55, from: { at: 0.14, o: 0 }, o: 1, cls: "is-active", delay: 480, dur: 420 },
       },
     },
     {
@@ -57,11 +69,13 @@ export const lesson: Lesson = {
       body: { vi: "Nhân viên phân tuyến ticket 42 về billing. Giá trị này trở thành Label khi chuẩn bị tập huấn luyện.", en: "An agent routes ticket 42 to billing. That value supplies the training label." },
       lines: [2, 10], watch: { focus: "billing" }, verdict: "run", fit: "all",
       scene: {
-        n2: { cls: "is-active" },
-        n3: { o: 0.58 },
-        n4: { o: 0.58 },
-        e01: { p: 1 },
-        e12: { p: 1, from: { p: 0 }, dur: 500 },
+        x: { text: "mobile · cannot pay" },
+        router: { text: "team ?", o: 0.58 },
+        agent: { text: "billing", cls: "is-active", delay: 300 },
+        data: { text: "y: billing", cls: "is-active", delay: 900 },
+        later: { p: 1, from: { p: 0 }, dur: 380 },
+        lab: { p: 1, from: { p: 0 }, delay: 400, dur: 400 },
+        bill: { follow: "lab", at: 0.55, from: { at: 0.14, o: 0 }, o: 1, cls: "is-active", delay: 560, dur: 420 },
       },
     },
     {
@@ -69,11 +83,15 @@ export const lesson: Lesson = {
       body: { vi: "Tạo X và y từ cùng sáu dòng. ID chỉ để đối chiếu, nên X của ticket 42 chỉ còn channel và message.", en: "Derive X and y from the same six rows. IDs are for reconciliation, so X for ticket 42 contains only channel and message." },
       lines: [9, 10, 11], watch: { focus: "6 X / 6 y" }, verdict: "ac", fit: "all",
       scene: {
-        n3: { cls: "is-good" },
-        n4: { o: 0.58 },
-        e01: { p: 1 },
-        e12: { p: 1 },
-        e13: { p: 1, from: { p: 0 }, dur: 500 },
+        x: { text: "mobile · cannot pay", cls: "is-active" },
+        router: { text: "team ?", o: 0.58 },
+        agent: { text: "billing", cls: "is-active" },
+        data: { text: "6 X / 6 y", cls: "is-good", delay: 800, fx: "hop" },
+        later: { p: 1 },
+        keep: { p: 1, from: { p: 0 }, dur: 380, cls: "v-eq" },
+        lab: { p: 1, from: { p: 0 }, delay: 140, dur: 380, cls: "v-eq" },
+        xrow: { follow: "keep", at: 0.55, from: { at: 0.14, o: 0 }, o: 1, cls: "is-good", delay: 280, dur: 420 },
+        bill: { follow: "lab", at: 0.55, from: { at: 0.14, o: 0 }, o: 1, cls: "is-good", delay: 420, dur: 420 },
       },
     },
     {
@@ -81,11 +99,14 @@ export const lesson: Lesson = {
       body: { vi: "Thêm trường nhóm xử lý sau khi đóng ticket. Hãy kiểm tra code tạo Feature vẫn chỉ lấy trường sẵn tại lúc nhận.", en: "Add a field for the group that closed the ticket. Check that feature construction still uses only fields available at intake." },
       lines: [9, 10, 12], watch: { focus: "Prediction input" }, verdict: "ac", fit: "all",
       scene: {
-        n4: { cls: "is-good" },
-        e01: { p: 1 },
-        e12: { p: 1 },
-        e13: { p: 1 },
-        e34: { p: 1, from: { p: 0 }, dur: 500 },
+        x: { text: "mobile · cannot pay", cls: "is-good", delay: 640 },
+        router: { text: "X only", cls: "is-good", delay: 900, fx: "hop" },
+        agent: { text: "billing", o: 0.58 },
+        data: { text: "6 X / 6 y" },
+        closed: { o: 1, from: { o: 0 }, cls: "is-bad", delay: 100, dur: 360 },
+        pred: { p: 1, cls: "v-eq" },
+        leak: { p: 1, from: { p: 0 }, delay: 320, dur: 400, cls: "v-gt" },
+        late: { follow: "leak", at: 0.5, from: { at: 0.14, o: 0 }, o: 1, cls: "is-bad", delay: 480, dur: 420 },
       },
     },
   ],
@@ -93,13 +114,18 @@ export const lesson: Lesson = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function setup(scene: any, shapes: any) {
-  scene.add("n0", { shape: shapes.block({ label: "Ticket 42", w: 95, h: 40 }), x: 0, y: 0, shadow: true });
-  scene.add("n1", { shape: shapes.block({ label: "2 features", w: 104, h: 40 }), x: 0, y: 2.35, shadow: true });
-  scene.add("n2", { shape: shapes.block({ label: "billing", w: 77, h: 40 }), x: -1.65, y: 4.9, shadow: true });
-  scene.add("n3", { shape: shapes.block({ label: "6 X / 6 y", w: 95, h: 40 }), x: 1.65, y: 4.9, shadow: true });
-  scene.add("n4", { shape: shapes.block({ label: "Prediction input", w: 158, h: 40 }), x: 0, y: 7.35, shadow: true });
-  scene.link("e01", { from: "n0", to: "n1", anchor: "center", arrow: true, bend: 0 });
-  scene.link("e12", { from: "n1", to: "n2", anchor: "center", arrow: true, bend: 0 });
-  scene.link("e13", { from: "n1", to: "n3", anchor: "center", arrow: true, bend: 0 });
-  scene.link("e34", { from: "n3", to: "n4", anchor: "center", arrow: true, bend: 0 });
+  scene.add("app", { shape: shapes.browser({ label: "ticket 42" }), x: -4.8, y: 0, shadow: true });
+  scene.add("x", { shape: shapes.doc({ title: "X · INTAKE", label: "—", w: 184 }), x: 0, y: 0, shadow: true });
+  scene.add("router", { shape: shapes.model({ title: "ROUTER", label: "team ?", w: 160 }), x: 4.8, y: 0, shadow: true });
+  scene.add("agent", { shape: shapes.entity({ icon: "user", title: "AGENT", label: "—", w: 160 }), x: -4.8, y: 6.5, shadow: true });
+  scene.add("data", { shape: shapes.db({ title: "DATASET", label: "history" }), x: 0, y: 6.5, shadow: true });
+  scene.add("closed", { shape: shapes.doc({ title: "FIELD", label: "closed_group", sub: "after close" }), x: 4.8, y: 6.5, o: 0, shadow: true });
+  scene.link("in", { from: "app", to: "x", anchor: "center", arrow: true, bend: 0 });
+  scene.link("pred", { from: "x", to: "router", anchor: "center", arrow: true, bend: 0 });
+  scene.link("later", { from: "app", to: "agent", anchor: "center", arrow: true, bend: 0 });
+  scene.link("lab", { from: "agent", to: "data", anchor: "center", arrow: true, bend: 0 });
+  scene.link("keep", { from: "x", to: "data", anchor: "center", arrow: true, bend: 0 });
+  scene.link("leak", { from: "closed", to: "router", anchor: "center", arrow: true, bend: 0 });
+  for (const [id, text] of [["t42", "#42"], ["feat", "X"], ["bill", "billing"], ["xrow", "X"], ["late", "late"]])
+    scene.add(id, { shape: shapes.packet({ text }), o: 0, at: 0.5 });
 }
