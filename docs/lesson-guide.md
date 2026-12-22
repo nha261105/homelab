@@ -128,6 +128,16 @@ aliases such as `cache` → `zap` work too. Need one that is missing? Add it to 
 **Rule:** in SWE and AI lessons a system part is never a plain `block`/`pill` with a name in it.
 `block` and `pill` stay for values: numbers, cells, sums, verdicts.
 
+**Spacing with system shapes** (they are much bigger than a 54 px block):
+
+- `y` is drawn at **half scale** in flat mode (1 y-unit = 31 px, 1 x-unit = 62 px). Rows of entity/doc/browser: centres ≥ **5 y-units** apart
+  (5.5 with a `sub` caption and a link between them; db rows 6). Side by side: centres ≥ **3.6 x-units** (tiles 1.6).
+- A link that carries a `packet` needs ≈ 2 units of visible line between the node faces: side by side ≈ **5 x-units**, stacked ≈ 6.5 y-units.
+- Every link shows ≥ ~40 px of line; captions never touch the node below; links never run through text. 2–3 rows, ≤ 3 columns per row.
+- Out-and-back on the same pair of nodes (query → answer): send the first packet to `at: 0.95, o: 0` (from `o: 1`) so it is gone
+  before the reply appears; two packets on parallel links otherwise stack on top of each other.
+- `entity` widens itself to fit its setup `label`/`title`. If a later step sets a longer `text`, pass `w` for the longest one.
+
 ### Entry keys
 
 | Key | Meaning |
