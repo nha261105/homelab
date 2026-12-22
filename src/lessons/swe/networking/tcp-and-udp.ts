@@ -67,8 +67,16 @@ export const lesson: Lesson = {
       },
       lines: [6, 7, 8, 23, 25], watch: { sent: "AB, CD" }, verdict: "run", fit: "all",
       scene: {
-        ab: { cls: "is-active" },
-        cd: { cls: "is-active" },
+        tcpClient: { cls: "is-active" },
+        udpClient: { cls: "is-active" },
+        tcpSocket: { cls: "is-active" },
+        udpSocket: { cls: "is-active" },
+        tcpRead: { text: "read", sub: "idle", o: 0 },
+        udpRead: { text: "message", sub: "idle", o: 0 },
+        tcpAB: { follow: "tcpSend", at: 0.55, from: { at: 0.12, o: 1 }, dur: 360, o: 0 },
+        tcpCD: { follow: "tcpSend", at: 0.55, from: { at: 0.12, o: 0 }, delay: 380, dur: 360, o: 1 },
+        udpAB: { follow: "udpSend", at: 0.55, from: { at: 0.12, o: 1 }, dur: 360, o: 0 },
+        udpCD: { follow: "udpSend", at: 0.55, from: { at: 0.12, o: 0 }, delay: 380, dur: 360, o: 1 },
       },
     },
     {
@@ -79,9 +87,12 @@ export const lesson: Lesson = {
       },
       lines: [7, 8, 14, 15], watch: { sent: "AB, CD" }, verdict: "run", fit: "all",
       scene: {
-        abStream: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
-        cdStream: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
-        stream: { cls: "is-active" },
+        tcpClient: { cls: "is-active" },
+        tcpSocket: { cls: "is-active" },
+        tcpRead: { text: "ABCD", sub: "stream chunks", o: 1, cls: "is-active" },
+        udpRead: { text: "message", sub: "idle", o: 0 },
+        tcpDeliver: { p: 1, from: { p: 0 }, dur: 280 },
+        tcpBytes: { follow: "tcpDeliver", at: 0.55, from: { at: 0.12, o: 0 }, dur: 380, o: 1 },
       },
     },
     {
@@ -92,9 +103,11 @@ export const lesson: Lesson = {
       },
       lines: [14, 15, 16], watch: { read: "1, 2", data: "ABC, D" }, verdict: "run", fit: "all",
       scene: {
-        stream: { cls: "is-active" },
-        streamRead: { o: 1, cls: "is-active" },
-        streamOut: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
+        tcpClient: { cls: "is-active" },
+        tcpSocket: { cls: "is-active" },
+        tcpRead: { text: "ABC + D", sub: "read(3)", o: 1, cls: "is-good" },
+        udpRead: { text: "message", sub: "idle", o: 0 },
+        tcpDeliver: { p: 1, dur: 280 },
       },
     },
     {
@@ -105,11 +118,16 @@ export const lesson: Lesson = {
       },
       lines: [23, 24, 25, 26, 27, 29], watch: { read: "1, 2", data: "AB, CD" }, verdict: "ac", fit: "all",
       scene: {
-        abDgram: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
-        cdDgram: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
-        dgram: { cls: "is-active" },
-        dgramRead: { o: 1, cls: "is-good" },
-        dgramOut: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
+        tcpClient: { cls: "is-active" },
+        tcpSocket: { cls: "is-good" },
+        tcpRead: { text: "ABC + D", sub: "read(3)", o: 1, cls: "is-good" },
+        udpClient: { cls: "is-active" },
+        udpSocket: { cls: "is-active" },
+        udpRead: { text: "AB + CD", sub: "2 message events", o: 1, cls: "is-good" },
+        tcpDeliver: { p: 1, dur: 280 },
+        udpDeliver: { p: 1, from: { p: 0 }, dur: 280 },
+        udpABout: { follow: "udpDeliver", at: 0.55, from: { at: 0.12, o: 1 }, dur: 360, o: 0 },
+        udpCDout: { follow: "udpDeliver", at: 0.55, from: { at: 0.12, o: 0 }, delay: 380, dur: 360, o: 1 },
       },
     },
     {
@@ -120,10 +138,12 @@ export const lesson: Lesson = {
       },
       lines: [15, 16, 26, 29], watch: { sent: "AB, CD" }, verdict: "ac", fit: "all",
       scene: {
-        streamRead: { o: 1 },
-        dgramRead: { o: 1 },
-        streamOut: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
-        dgramOut: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
+        tcpSocket: { cls: "is-active" },
+        tcpRead: { text: "ABC + D", sub: "app framing", o: 1, cls: "is-good" },
+        udpSocket: { cls: "is-active" },
+        udpRead: { text: "AB + CD", sub: "2 datagrams", o: 1, cls: "is-good" },
+        tcpDeliver: { p: 1, dur: 280 },
+        udpDeliver: { p: 1, dur: 280 },
       },
     },
   ],
@@ -131,16 +151,21 @@ export const lesson: Lesson = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function setup(scene: any, shapes: any) {
-  scene.add("ab", { shape: shapes.block({ label: "AB", w: 80, h: 42 }), x: -1.45, y: 0, shadow: true });
-  scene.add("cd", { shape: shapes.block({ label: "CD", w: 80, h: 42 }), x: 1.45, y: 0, shadow: true });
-  scene.add("stream", { shape: shapes.block({ label: "STREAM", w: 104, h: 42 }), x: -1.65, y: 2.8, shadow: true });
-  scene.add("dgram", { shape: shapes.block({ label: "DATAGRAM", w: 114, h: 42 }), x: 1.65, y: 2.8, shadow: true });
-  scene.add("streamRead", { shape: shapes.block({ label: "ABC / D", w: 108, h: 42 }), x: -1.65, y: 5.4, o: 0, shadow: true });
-  scene.add("dgramRead", { shape: shapes.block({ label: "AB / CD", w: 108, h: 42 }), x: 1.65, y: 5.4, o: 0, shadow: true });
-  scene.link("abStream", { from: "ab", to: "stream", anchor: "center", arrow: true, bend: 0 });
-  scene.link("cdStream", { from: "cd", to: "stream", anchor: "center", arrow: true, bend: 0 });
-  scene.link("abDgram", { from: "ab", to: "dgram", anchor: "center", arrow: true, bend: 0 });
-  scene.link("cdDgram", { from: "cd", to: "dgram", anchor: "center", arrow: true, bend: 0 });
-  scene.link("streamOut", { from: "stream", to: "streamRead", anchor: "center", arrow: true, bend: 0 });
-  scene.link("dgramOut", { from: "dgram", to: "dgramRead", anchor: "center", arrow: true, bend: 0 });
+  scene.add("tcpClient", { shape: shapes.entity({ icon: "terminal", title: "CLIENT", label: "TCP socket", sub: "write AB, CD", w: 140 }), x: -4.5, y: 0, shadow: true });
+  scene.add("tcpSocket", { shape: shapes.entity({ icon: "plug", title: "TCP SOCKET", label: "ABCD", sub: "ordered stream", w: 144 }), x: 0, y: 0, shadow: true });
+  scene.add("tcpRead", { shape: shapes.entity({ icon: "cpu", title: "TCP APP", label: "read", sub: "idle", w: 144 }), x: 4.5, y: 0, o: 0, shadow: true });
+  scene.add("udpClient", { shape: shapes.entity({ icon: "terminal", title: "CLIENT", label: "UDP socket", sub: "send AB, CD", w: 140 }), x: -4.5, y: 5.5, shadow: true });
+  scene.add("udpSocket", { shape: shapes.queue({ w: 140, title: "UDP SOCKET", label: "AB | CD", sub: "datagrams", slots: 2 }), x: 0, y: 5.5, shadow: true });
+  scene.add("udpRead", { shape: shapes.entity({ icon: "cpu", title: "UDP APP", label: "message", sub: "idle", w: 144 }), x: 4.5, y: 5.5, o: 0, shadow: true });
+  scene.add("tcpAB", { shape: shapes.packet({ text: "AB" }), x: -4.5, y: 0, o: 0 });
+  scene.add("tcpCD", { shape: shapes.packet({ text: "CD" }), x: -4.5, y: 0, o: 0 });
+  scene.add("tcpBytes", { shape: shapes.packet({ text: "ABCD" }), x: 0, y: 0, o: 0 });
+  scene.add("udpAB", { shape: shapes.packet({ text: "AB" }), x: -4.5, y: 5.5, o: 0 });
+  scene.add("udpCD", { shape: shapes.packet({ text: "CD" }), x: -4.5, y: 5.5, o: 0 });
+  scene.add("udpABout", { shape: shapes.packet({ text: "AB" }), x: 0, y: 5.5, o: 0 });
+  scene.add("udpCDout", { shape: shapes.packet({ text: "CD" }), x: 0, y: 5.5, o: 0 });
+  scene.link("tcpSend", { from: "tcpClient", to: "tcpSocket", anchor: "center", arrow: true, bend: 0.12, p: 1 });
+  scene.link("tcpDeliver", { from: "tcpSocket", to: "tcpRead", anchor: "center", arrow: true, bend: 0 });
+  scene.link("udpSend", { from: "udpClient", to: "udpSocket", anchor: "center", arrow: true, bend: 0.12, p: 1 });
+  scene.link("udpDeliver", { from: "udpSocket", to: "udpRead", anchor: "center", arrow: true, bend: 0 });
 }

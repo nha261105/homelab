@@ -44,7 +44,8 @@ export const lesson: Lesson = {
       },
       lines: [1, 2, 3, 4], watch: { ip: "127.0.0.1" }, verdict: "run", fit: "all",
       scene: {
-        ip: { cls: "is-active" },
+        listener8080: { cls: "is-active" },
+        listener8081: { cls: "is-active" },
       },
     },
     {
@@ -56,7 +57,8 @@ export const lesson: Lesson = {
       lines: [6, 7], watch: { ip: "127.0.0.1" }, verdict: "run", fit: "all",
       scene: {
         client: { cls: "is-active" },
-        connect: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
+        listener8080: { cls: "is-active" },
+        listener8081: { cls: "is-active" },
       },
     },
     {
@@ -67,9 +69,10 @@ export const lesson: Lesson = {
       },
       lines: [8], watch: { ip: "127.0.0.1", port: 8080, ok: 200 }, verdict: "run", fit: "all",
       scene: {
-        connect: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
-        toOrders: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
-        orders: { cls: "is-good" },
+        client: { cls: "is-active" },
+        listener8080: { cls: "is-good" },
+        request8080: { follow: "to8080", at: 0.95, from: { at: 0.12, o: 1 }, dur: 380, o: 0 },
+        status8080: { follow: "back8080", at: 0.55, from: { at: 0.12, o: 0 }, delay: 420, dur: 380, o: 1, cls: "is-good" },
       },
     },
     {
@@ -80,9 +83,10 @@ export const lesson: Lesson = {
       },
       lines: [9], watch: { ip: "127.0.0.1", port: 8081, ok: 200 }, verdict: "ac", fit: "all",
       scene: {
-        connect: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
-        toInventory: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
-        inventory: { cls: "is-good", fx: { type: "hop", amp: 0.22, delay: 350 } },
+        client: { cls: "is-active" },
+        listener8081: { cls: "is-good", fx: { type: "hop", amp: 0.22, delay: 350 } },
+        request8081: { follow: "to8081", at: 0.95, from: { at: 0.12, o: 1 }, dur: 380, o: 0 },
+        status8081: { follow: "back8081", at: 0.55, from: { at: 0.12, o: 0 }, delay: 420, dur: 380, o: 1, cls: "is-good" },
       },
     },
     {
@@ -93,10 +97,13 @@ export const lesson: Lesson = {
       },
       lines: [7, 8, 9], watch: { ip: "127.0.0.1" }, verdict: "ac", fit: "all",
       scene: {
-        toOrders: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
-        toInventory: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
-        orders: { cls: "is-good" },
-        inventory: { cls: "is-good" },
+        client: { cls: "is-active" },
+        listener8080: { cls: "is-good" },
+        listener8081: { cls: "is-bad", o: 0.7 },
+        request8080: { follow: "to8080", at: 0.95, from: { at: 0.12, o: 1 }, dur: 380, o: 0 },
+        status8080: { follow: "back8080", at: 0.55, from: { at: 0.12, o: 0 }, delay: 420, dur: 380, o: 1, cls: "is-good" },
+        request8081: { follow: "to8081", at: 0.95, from: { at: 0.12, o: 1 }, delay: 420, dur: 380, o: 0 },
+        refused8081: { follow: "back8081", at: 0.55, from: { at: 0.12, o: 0 }, delay: 840, dur: 380, o: 1, cls: "is-bad" },
       },
     },
   ],
@@ -104,11 +111,16 @@ export const lesson: Lesson = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function setup(scene: any, shapes: any) {
-  scene.add("client", { shape: shapes.block({ label: "Client", w: 96, h: 42 }), x: 0, y: 0, shadow: true });
-  scene.add("ip", { shape: shapes.block({ label: "127.0.0.1", w: 130, h: 42 }), x: 0, y: 2.65, shadow: true });
-  scene.add("orders", { shape: shapes.block({ label: ":8080", w: 106, h: 42 }), x: -1.55, y: 5.3, shadow: true });
-  scene.add("inventory", { shape: shapes.block({ label: ":8081", w: 106, h: 42 }), x: 1.55, y: 5.3, shadow: true });
-  scene.link("connect", { from: "client", to: "ip", anchor: "center", arrow: true, bend: 0 });
-  scene.link("toOrders", { from: "ip", to: "orders", anchor: "center", arrow: true, bend: 0 });
-  scene.link("toInventory", { from: "ip", to: "inventory", anchor: "center", arrow: true, bend: 0 });
+  scene.add("client", { shape: shapes.browser({ label: "curl", sub: "Terminal C" }), x: -2.8, y: 0, shadow: true });
+  scene.add("listener8080", { shape: shapes.server({ label: "127.0.0.1:8080", sub: "LISTEN · Terminal A", w: 184 }), x: 2.8, y: 0, shadow: true });
+  scene.add("listener8081", { shape: shapes.server({ label: "127.0.0.1:8081", sub: "LISTEN · Terminal B", w: 184 }), x: 2.8, y: 5.5, shadow: true });
+  scene.add("request8080", { shape: shapes.packet({ text: "8080" }), x: -2.8, y: 0, o: 0 });
+  scene.add("status8080", { shape: shapes.packet({ text: "200", icon: "check" }), x: 2.8, y: 0, o: 0 });
+  scene.add("request8081", { shape: shapes.packet({ text: "8081" }), x: -2.8, y: 0, o: 0 });
+  scene.add("status8081", { shape: shapes.packet({ text: "200", icon: "check" }), x: 2.8, y: 5.5, o: 0 });
+  scene.add("refused8081", { shape: shapes.packet({ text: "RST", icon: "x" }), x: 2.8, y: 5.5, o: 0 });
+  scene.link("to8080", { from: "client", to: "listener8080", anchor: "center", arrow: true, bend: 0.16, p: 1 });
+  scene.link("back8080", { from: "listener8080", to: "client", anchor: "center", arrow: true, bend: 0.16, p: 1 });
+  scene.link("to8081", { from: "client", to: "listener8081", anchor: "center", arrow: true, bend: 0.16, p: 1 });
+  scene.link("back8081", { from: "listener8081", to: "client", anchor: "center", arrow: true, bend: 0.16, p: 1 });
 }

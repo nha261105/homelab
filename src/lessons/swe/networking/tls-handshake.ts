@@ -47,7 +47,12 @@ export const lesson: Lesson = {
       },
       lines: [2, 3, 4, 5, 6], watch: { host: "localhost" }, verdict: "run", fit: "all",
       scene: {
-        client: { cls: "is-active" },
+        client: { text: "localhost", cls: "is-active" },
+        server: { cls: "is-active" },
+        certFile: { cls: "is-active" },
+        caFile: { cls: "is-active" },
+        loadCert: { p: 1, dur: 280 },
+        trustRoot: { p: 1, dur: 280 },
       },
     },
     {
@@ -58,8 +63,14 @@ export const lesson: Lesson = {
       },
       lines: [9, 10], watch: { tls: "1.3" }, verdict: "run", fit: "all",
       scene: {
-        toServer: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
-        hello: { o: 1, cls: "is-active" },
+        client: { text: "localhost", cls: "is-active" },
+        server: { cls: "is-active" },
+        certFile: { cls: "is-active" },
+        caFile: { cls: "is-active" },
+        loadCert: { p: 1, dur: 280 },
+        trustRoot: { p: 1, dur: 280 },
+        helloLink: { p: 1, from: { p: 0 }, dur: 280 },
+        helloPacket: { follow: "helloLink", at: 0.55, from: { at: 0.12, o: 0 }, dur: 380, o: 1, cls: "is-active" },
       },
     },
     {
@@ -70,9 +81,15 @@ export const lesson: Lesson = {
       },
       lines: [3, 6, 11, 12], watch: { tls: "1.3", host: "localhost" }, verdict: "run", fit: "all",
       scene: {
+        client: { text: "localhost", cls: "is-good" },
         server: { cls: "is-active" },
-        sendCert: { p: 1, from: { p: 0 }, dur: 520, cls: "" },
-        cert: { o: 1, cls: "is-active" },
+        certFile: { cls: "is-active" },
+        caFile: { cls: "is-active" },
+        loadCert: { p: 1, dur: 280 },
+        trustRoot: { p: 1, dur: 280 },
+        certificateLink: { p: 1, from: { p: 0 }, dur: 280 },
+        certPacket: { follow: "certificateLink", at: 0.55, from: { at: 0.12, o: 1 }, dur: 360, o: 0, cls: "is-active" },
+        sigPacket: { follow: "certificateLink", at: 0.55, from: { at: 0.12, o: 0 }, delay: 380, dur: 360, o: 1, cls: "is-active" },
       },
     },
     {
@@ -83,9 +100,16 @@ export const lesson: Lesson = {
       },
       lines: [5, 6, 9, 12], watch: { tls: "1.3", host: "localhost", status: 200 }, verdict: "ac", fit: "all",
       scene: {
-        toServer: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
-        toClient: { p: 1, from: { p: 0 }, dur: 520, cls: "v-eq" },
-        http: { o: 1, cls: "is-good" },
+        client: { text: "localhost", cls: "is-good" },
+        server: { cls: "is-good" },
+        certFile: { cls: "is-good" },
+        caFile: { cls: "is-good" },
+        loadCert: { p: 1, dur: 280 },
+        trustRoot: { p: 1, dur: 280 },
+        httpRequest: { p: 1, from: { p: 0 }, dur: 280 },
+        httpResponse: { p: 1, from: { p: 0 }, delay: 380, dur: 280 },
+        requestPacket: { follow: "httpRequest", at: 0.95, from: { at: 0.12, o: 1 }, dur: 380, o: 0, cls: "is-good" },
+        responsePacket: { follow: "httpResponse", at: 0.55, from: { at: 0.12, o: 0 }, delay: 420, dur: 380, o: 1, cls: "is-good" },
       },
     },
     {
@@ -96,8 +120,15 @@ export const lesson: Lesson = {
       },
       lines: [10, 11, 12], watch: { host: "other.test" }, verdict: "ac", fit: "all",
       scene: {
-        cert: { o: 1, cls: "is-bad" },
-        sendCert: { p: 1, from: { p: 0 }, dur: 520, cls: "v-gt" },
+        client: { text: "other.test", cls: "is-bad" },
+        server: { cls: "is-active" },
+        certFile: { cls: "is-active" },
+        caFile: { cls: "is-active" },
+        loadCert: { p: 1, dur: 280 },
+        trustRoot: { p: 1, dur: 280 },
+        certificateLink: { p: 1, from: { p: 0 }, dur: 280 },
+        certPacket: { follow: "certificateLink", at: 0.55, from: { at: 0.12, o: 1 }, dur: 360, o: 0 },
+        sigPacket: { follow: "certificateLink", at: 0.55, from: { at: 0.12, o: 0 }, delay: 380, dur: 360, o: 1 },
       },
     },
   ],
@@ -105,12 +136,19 @@ export const lesson: Lesson = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function setup(scene: any, shapes: any) {
-  scene.add("client", { shape: shapes.block({ label: "Client", w: 96, h: 42 }), x: -2.1, y: 0, shadow: true });
-  scene.add("server", { shape: shapes.block({ label: "Server", w: 96, h: 42 }), x: 2.1, y: 0, shadow: true });
-  scene.add("hello", { shape: shapes.pill({ text: "ClientHello" }), x: 0, y: 0, o: 0, z: 1.35 });
-  scene.add("cert", { shape: shapes.block({ label: "Certificate", w: 124, h: 42 }), x: 0, y: 3, o: 0, shadow: true });
-  scene.add("http", { shape: shapes.block({ label: "HTTP 200", w: 118, h: 42 }), x: 0, y: 3, o: 0, shadow: true });
-  scene.link("toServer", { from: "client", to: "server", anchor: "center", arrow: true, bend: 0.14 });
-  scene.link("toClient", { from: "server", to: "client", anchor: "center", arrow: true, bend: 0.23 });
-  scene.link("sendCert", { from: "server", to: "cert", anchor: "center", arrow: true, bend: 0 });
+  scene.add("client", { shape: shapes.browser({ label: "localhost" }), x: -2.6, y: 0, shadow: true });
+  scene.add("server", { shape: shapes.server({ label: "s_server :8443", w: 184 }), x: 2.6, y: 0, shadow: true });
+  scene.add("caFile", { shape: shapes.doc({ title: "CAFILE", label: "localhost.pem", sub: "trusted test cert" }), x: -2.6, y: 5.5, shadow: true });
+  scene.add("certFile", { shape: shapes.doc({ title: "CERTIFICATE", label: "localhost.pem", sub: "SAN: localhost" }), x: 2.6, y: 5.5, shadow: true });
+  scene.add("helloPacket", { shape: shapes.packet({ text: "HELLO" }), x: -2.6, y: 0, o: 0 });
+  scene.add("certPacket", { shape: shapes.packet({ text: "CERT", icon: "lock" }), x: 2.6, y: 0, o: 0 });
+  scene.add("sigPacket", { shape: shapes.packet({ text: "SIG", icon: "key" }), x: 2.6, y: 0, o: 0 });
+  scene.add("requestPacket", { shape: shapes.packet({ text: "HTTP", icon: "lock" }), x: -2.6, y: 0, o: 0 });
+  scene.add("responsePacket", { shape: shapes.packet({ text: "200", icon: "lock" }), x: 2.6, y: 0, o: 0 });
+  scene.link("helloLink", { from: "client", to: "server", anchor: "center", arrow: true, bend: 0.16 });
+  scene.link("certificateLink", { from: "server", to: "client", anchor: "center", arrow: true, bend: 0.16 });
+  scene.link("httpRequest", { from: "client", to: "server", anchor: "center", arrow: true, bend: -0.16 });
+  scene.link("httpResponse", { from: "server", to: "client", anchor: "center", arrow: true, bend: -0.16 });
+  scene.link("loadCert", { from: "certFile", to: "server", anchor: "center", arrow: true, bend: 0 });
+  scene.link("trustRoot", { from: "caFile", to: "client", anchor: "center", arrow: true, bend: 0 });
 }
