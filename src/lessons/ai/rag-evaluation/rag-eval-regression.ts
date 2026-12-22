@@ -1,5 +1,19 @@
 import type { Lesson } from "../../../lib/types";
 
+const cells = (side: string, text: string[], cls: string[] = [], delay = 0) =>
+  Object.fromEntries(text.map((t, i) => [`${side}${i}`, { text: t, cls: cls[i] ?? "", o: t === "?" ? 0.55 : 1, delay: delay + i * 90 }]));
+const send = (link: string, pkt: string, delay: number) => ({
+  [link]: { p: 1, from: { p: 0 }, delay, dur: 420 },
+  [pkt]: { follow: link, at: 0.5, from: { at: 0.15, o: 0 }, o: 1, delay: delay + 120, dur: 500 },
+});
+const ran = () => ({
+  set: {}, old: {}, new: {}, s2o: { p: 1 }, o2r: { p: 1 }, s2n: { p: 1 }, n2r: { p: 1 },
+  ...cells("o", ["R1 ✓", "—", "—"], ["is-good", "is-warn", "is-good"]),
+  ...cells("n", ["R1 ✓", "R2 ✗", "—"], ["is-good", "is-bad", "is-good"]),
+  orec: { o: 1, w: 85, cls: "is-warn" }, ogr: { o: 1, w: 170, cls: "is-good" }, omiss: { o: 1, cls: "is-warn" },
+  nrec: { o: 1, w: 170, cls: "is-good" },
+});
+
 export const lesson: Lesson = {
   track: "ai", topic: "rag-evaluation", slug: "rag-eval-regression",
   title: { vi: "RAG Regression Test", en: "RAG regression testing" },
@@ -31,11 +45,8 @@ export const lesson: Lesson = {
       body: { vi: "Hai câu có nguồn và một câu không có, dùng lại cho cả hai cấu hình. State của mỗi câu lưu ID tìm được và kết quả Grounding nếu trả lời.", en: "Two questions have evidence and one does not, reused for both configurations. Store the retrieved ID and grounding result when answered." },
       lines: [1, 2, 3], watch: { focus: "Same 3 cases" }, verdict: "run", fit: "all",
       scene: {
-        n0: { cls: "is-active" },
-        n1: { o: 0.58 },
-        n2: { o: 0.58 },
-        n3: { o: 0.58 },
-        n4: { o: 0.58 },
+        set: { cls: "is-active" }, ...cells("o", ["?", "?", "?"]), ...cells("n", ["?", "?", "?"]),
+        ...send("s2o", "k0", 0), ...send("s2n", "k1", 0),
       },
     },
     {
@@ -43,11 +54,11 @@ export const lesson: Lesson = {
       body: { vi: "Cấu hình cũ tìm được một trong hai nguồn. Câu duy nhất được trả lời có căn cứ, một câu có đáp án bị bỏ qua.", en: "The old configuration finds one of two sources. Its only answer is grounded, and one answerable query is skipped." },
       lines: [2, 5, 8, 9], watch: { focus: "Old recall .5" }, verdict: "run", fit: "all",
       scene: {
-        n1: { cls: "is-active" },
-        n2: { o: 0.58 },
-        n3: { o: 0.58 },
-        n4: { o: 0.58 },
-        e01: { p: 1, from: { p: 0 }, dur: 500 },
+        set: {}, old: { cls: "is-active" }, new: { o: 0.55 }, s2o: { p: 1 },
+        o2r: { p: 1, from: { p: 0 }, delay: 200, dur: 420 },
+        ...cells("o", ["R1 ✓", "—", "—"], ["is-good", "is-warn", "is-good"], 440), ...cells("n", ["?", "?", "?"]),
+        orec: { o: 1, w: 85, from: { w: 0 }, delay: 640, cls: "is-warn" }, ogr: { o: 1, w: 170, from: { w: 0 }, delay: 780, cls: "is-good" },
+        omiss: { o: 1, cls: "is-warn", delay: 900 },
       },
     },
     {
@@ -55,11 +66,12 @@ export const lesson: Lesson = {
       body: { vi: "Bản mới có cả R1, R2. Tuy nhiên câu R2 được trả lời sai theo bằng chứng.", en: "The candidate retrieves both R1 and R2. However, its R2 answer is not supported by the evidence." },
       lines: [3, 5, 9], watch: { focus: "New recall 1" }, verdict: "run", fit: "all",
       scene: {
-        n2: { cls: "is-active" },
-        n3: { o: 0.58 },
-        n4: { o: 0.58 },
-        e01: { p: 1 },
-        e02: { p: 1, from: { p: 0 }, dur: 500 },
+        set: {}, old: {}, new: { cls: "is-active" }, s2o: { p: 1 }, o2r: { p: 1 },
+        s2n: { p: 1 }, n2r: { p: 1, from: { p: 0 }, delay: 200, dur: 420 },
+        ...cells("o", ["R1 ✓", "—", "—"], ["is-good", "is-warn", "is-good"]),
+        ...cells("n", ["R1 ✓", "R2 ✗", "—"], ["is-good", "is-bad", "is-good"], 440),
+        orec: { o: 1, w: 85, cls: "is-warn" }, ogr: { o: 1, w: 170, cls: "is-good" }, omiss: { o: 1, cls: "is-warn" },
+        nrec: { o: 1, w: 170, from: { w: 85 }, delay: 700, cls: "is-good" },
       },
     },
     {
@@ -67,11 +79,9 @@ export const lesson: Lesson = {
       body: { vi: "Grounding trong các câu đã trả giảm từ 1 xuống 0,5, dù Recall tăng và số lần bỏ qua sai giảm.", en: "Grounding among answered queries drops from 1 to 0.5, even as recall rises and false abstentions fall." },
       lines: [6, 8, 9, 10], watch: { focus: "Grounding .5" }, verdict: "ac", fit: "all",
       scene: {
-        n3: { cls: "is-good" },
-        n4: { o: 0.58 },
-        e01: { p: 1 },
-        e02: { p: 1 },
-        e13: { p: 1, from: { p: 0 }, dur: 500 },
+        ...ran(),
+        ngr: { o: 1, w: 85, from: { w: 170 }, delay: 300, dur: 520, cls: "is-bad", fx: { type: "shake", delay: 640 } },
+        nmiss: { o: 1, from: { o: 0 }, delay: 640, cls: "is-good" },
       },
     },
     {
@@ -79,11 +89,10 @@ export const lesson: Lesson = {
       body: { vi: "Thử thay kết quả R2 rồi chạy lại. Đặt gate đồng thời cho Retrieval, Grounding và xử lý câu không có nguồn.", en: "Change the R2 outcome and rerun. Set a gate that considers retrieval, grounding, and unsupported questions together." },
       lines: [4, 5, 6, 7, 8], watch: { focus: "Release gate" }, verdict: "ac", fit: "all",
       scene: {
-        n4: { cls: "is-good" },
-        e01: { p: 1 },
-        e02: { p: 1 },
-        e13: { p: 1 },
-        e24: { p: 1, from: { p: 0 }, dur: 500 },
+        ...ran(), ngr: { o: 1, w: 85, cls: "is-bad" }, nmiss: { o: 1, cls: "is-good" },
+        gate: { o: 1, cls: "is-warn", from: { o: 0 }, delay: 120, fx: { type: "shake", delay: 900 } },
+        g: { p: 1, from: { p: 0 }, delay: 300, dur: 420, cls: "v-gt" },
+        k2: { follow: "g", at: 0.5, from: { at: 0.15, o: 0 }, o: 1, delay: 440, dur: 500, cls: "is-bad" },
       },
     },
   ],
@@ -91,13 +100,22 @@ export const lesson: Lesson = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function setup(scene: any, shapes: any) {
-  scene.add("n0", { shape: shapes.block({ label: "Same 3 cases", w: 122, h: 40 }), x: 0, y: 0, shadow: true });
-  scene.add("n1", { shape: shapes.block({ label: "Old recall .5", w: 131, h: 40 }), x: -1.65, y: 2.5, shadow: true });
-  scene.add("n2", { shape: shapes.block({ label: "New recall 1", w: 122, h: 40 }), x: 1.65, y: 2.5, shadow: true });
-  scene.add("n3", { shape: shapes.block({ label: "Grounding .5", w: 122, h: 40 }), x: -1.65, y: 5, shadow: true });
-  scene.add("n4", { shape: shapes.block({ label: "Release gate", w: 122, h: 40 }), x: 1.65, y: 5, shadow: true });
-  scene.link("e01", { from: "n0", to: "n1", anchor: "center", arrow: true, bend: 0 });
-  scene.link("e02", { from: "n0", to: "n2", anchor: "center", arrow: true, bend: 0 });
-  scene.link("e13", { from: "n1", to: "n3", anchor: "center", arrow: true, bend: 0 });
-  scene.link("e24", { from: "n2", to: "n4", anchor: "center", arrow: true, bend: 0 });
+  scene.add("set", { shape: shapes.doc({ title: "test set", label: "R1 · R2 · None", w: 150 }), x: 0, y: 0, shadow: true });
+  for (const [id, side, title, label, x] of [["old", "o", "OLD RAG", "baseline", -4.4], ["new", "n", "NEW RAG", "candidate", 4.4]] as const) {
+    scene.add(id, { shape: shapes.entity({ icon: "search", title, label, w: 150 }), x, y: 0, shadow: true });
+    for (let i = 0; i < 3; i++)
+      scene.add(`${side}${i}`, { shape: shapes.block({ label: "?", sub: `q${i + 1}`, w: 58, h: 40 }), x: x + (i - 1) * 1.05, y: 5, shadow: true });
+    scene.add(`${side}rec`, { shape: shapes.bar({ maxW: 170, label: id === "old" ? "recall .5" : "recall 1" }), x, y: 7.4, w: 0, o: 0 });
+    scene.add(`${side}gr`, { shape: shapes.bar({ maxW: 170, label: id === "old" ? "grounding 1" : "grounding .5" }), x, y: 8.9, w: 0, o: 0 });
+    scene.add(`${side}miss`, { shape: shapes.pill({ text: id === "old" ? "missed 1" : "missed 0" }), x, y: 10.4, o: 0 });
+  }
+  scene.add("gate", { shape: shapes.shield({ title: "GATE", label: "3 checks", w: 150 }), x: 0, y: 8.9, o: 0, shadow: true });
+  scene.add("k0", { shape: shapes.packet({ text: "×3", icon: "doc" }), o: 0, at: 0.5 });
+  scene.add("k1", { shape: shapes.packet({ text: "×3", icon: "doc" }), o: 0, at: 0.5 });
+  scene.add("k2", { shape: shapes.packet({ text: ".5" }), o: 0, at: 0.5 });
+  scene.link("s2o", { from: "set", to: "old", anchor: "center", arrow: true, bend: 0 });
+  scene.link("s2n", { from: "set", to: "new", anchor: "center", arrow: true, bend: 0 });
+  scene.link("o2r", { from: "old", to: "o1", anchor: "center", arrow: true, bend: 0 });
+  scene.link("n2r", { from: "new", to: "n1", anchor: "center", arrow: true, bend: 0 });
+  scene.link("g", { from: "ngr", to: "gate", anchor: "center", arrow: true, bend: 0 });
 }
