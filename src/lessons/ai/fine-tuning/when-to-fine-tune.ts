@@ -1,5 +1,15 @@
 import type { Lesson } from "../../../lib/types";
 
+// gold labels of the four tickets; `preds` is what the current predictor answered ("?" = not run yet)
+const gold = ["billing", "delivery", "returns", "returns"];
+const tickets = (preds: string[], cls = "") => Object.fromEntries(gold.map((g, i) => [`t${i}`, {
+  sub: `→ ${preds[i]}`, cls: preds[i] === "?" ? cls : preds[i] === g ? "is-good" : "is-bad", delay: 640,
+}]));
+// only one predictor is on stage at a time; its four lines fan out to the tickets
+const predictor = (id: string) => Object.fromEntries(["route", "rule", "shot", "adapter"].map((k) => [k, k === id ? { o: 1, cls: "is-active" } : { o: 0 }]));
+const fan = (draw = false) => Object.fromEntries([0, 1, 2, 3].map((i) => [`e${i}`, draw ? { p: 1, from: { p: 0 }, delay: 280 } : { p: 1 }]));
+const none = ["?", "?", "?", "?"];
+
 export const lesson: Lesson = {
   track: "ai", topic: "fine-tuning", slug: "when-to-fine-tune",
   title: { vi: "Chọn bài toán cần Fine-tuning", en: "Choosing a fine-tuning task" },
@@ -26,29 +36,27 @@ export const lesson: Lesson = {
     { src: "Hugging Face", name: "PEFT", lv: "★☆☆", url: "https://huggingface.co/docs/peft/en/index" },
   ],
   sceneOptions: { unit: 62 },
+  legend: [
+    { cls: "acc", label: { vi: "đang dự đoán", en: "predicting" } },
+    { cls: "ac", label: { vi: "đúng nhãn / nguồn đúng", en: "correct label / sourced" } },
+    { cls: "wa", label: { vi: "sai nhãn", en: "wrong label" } },
+    { cls: "tle", label: { vi: "chưa đủ", en: "not enough yet" } },
+  ],
+  entrance: ["route", "t0", "t1", "t2", "t3", "ask", "policy"],
   steps: [
     {
       title: { vi: "Phân loại khác hỏi chính sách", en: "Distinguish two product tasks" }, kind: "problem",
       body: { vi: "Ticket cần nhãn ổn định theo taxonomy. Câu hỏi đổi trả cần quy định đúng phiên bản.", en: "Ticket routing needs stable taxonomy labels. Returns questions require the correct policy version." },
       lines: [1], watch: { focus: "Two tasks" }, verdict: "run", fit: "all",
-      scene: {
-        n0: { cls: "is-active" },
-        n1: { o: 0.58 },
-        n2: { o: 0.58 },
-        n3: { o: 0.58 },
-        n4: { o: 0.58 },
-      },
+      scene: { ...predictor("route"), ...fan(true), ...tickets(none, "is-active"), ask: { cls: "is-active" }, policy: { o: 0.55 }, score: { text: "2/4" } },
     },
     {
       title: { vi: "Chạy Baseline đơn giản", en: "Measure a simple baseline" }, kind: "concept",
       body: { vi: "Quy tắc từ khóa đúng hai trong bốn ticket. Ghi nhãn và ID các ca sai để điều tra.", en: "A keyword-rule fixture gets two of four tickets right. Record failed cases and their labels for inspection." },
       lines: [3], watch: { focus: "Rules 2/4" }, verdict: "run", fit: "all",
       scene: {
-        n1: { cls: "is-active" },
-        n2: { o: 0.58 },
-        n3: { o: 0.58 },
-        n4: { o: 0.58 },
-        e01: { p: 1, from: { p: 0 }, dur: 500 },
+        ...predictor("rule"), ...fan(true), ...tickets(["billing", "delivery", "billing", "billing"]),
+        score: { o: 1, text: "2/4", cls: "is-warn", from: { o: 0 }, delay: 900 }, ask: { o: 0.55 }, policy: { o: 0.55 },
       },
     },
     {
@@ -56,11 +64,8 @@ export const lesson: Lesson = {
       body: { vi: "Fixture Few-Shot đúng ba trong bốn. Ca returns còn sai giúp đặt câu hỏi liệu cần thêm dữ liệu hay cần Adapter.", en: "The few-shot fixture gets three of four. The remaining returns error prompts a decision about more examples versus an adapter." },
       lines: [6], watch: { focus: "Few-shot 3/4" }, verdict: "run", fit: "all",
       scene: {
-        n2: { cls: "is-active" },
-        n3: { o: 0.58 },
-        n4: { o: 0.58 },
-        e01: { p: 1 },
-        e02: { p: 1, from: { p: 0 }, dur: 500 },
+        ...predictor("shot"), ...fan(true), ...tickets(["billing", "delivery", "returns", "billing"]),
+        score: { o: 1, text: "3/4", cls: "is-warn", from: { o: 0 }, delay: 900 }, ask: { o: 0.55 }, policy: { o: 0.55 },
       },
     },
     {
@@ -68,11 +73,9 @@ export const lesson: Lesson = {
       body: { vi: "Đưa phiên bản chính sách vào kho có nguồn. Fine-tuning có thể phù hợp hơn khi hành vi gán nhãn còn sai lặp lại trên dữ liệu đại diện.", en: "Put policy versions in a sourced corpus. Fine-tuning becomes plausible when label behavior repeatedly fails on representative data." },
       lines: [9], watch: { focus: "Policy via RAG" }, verdict: "ac", fit: "all",
       scene: {
-        n3: { cls: "is-good" },
-        n4: { o: 0.58 },
-        e01: { p: 1 },
-        e02: { p: 1 },
-        e13: { p: 1, from: { p: 0 }, dur: 500 },
+        ...predictor("shot"), ...fan(), ...tickets(["billing", "delivery", "returns", "billing"]),
+        score: { o: 1, text: "3/4", cls: "is-warn" }, ask: { cls: "is-good", delay: 900 }, policy: { cls: "is-active" },
+        q: { p: 1, from: { p: 0 }, delay: 280 }, doc: { o: 1, at: 0.55, from: { at: 0.12, o: 0 }, delay: 500 },
       },
     },
     {
@@ -80,11 +83,9 @@ export const lesson: Lesson = {
       body: { vi: "Đổi fixture thành kết quả thật từ rule và Prompt. Chỉ chọn Adapter nếu bộ Test giữ riêng cải thiện đủ để bù chi phí vận hành.", en: "Replace fixtures with actual rule and prompt outputs. Adopt an adapter only if held-out improvements justify operational cost." },
       lines: [11], watch: { focus: "Measure first" }, verdict: "ac", fit: "all",
       scene: {
-        n4: { cls: "is-good" },
-        e01: { p: 1 },
-        e02: { p: 1 },
-        e13: { p: 1 },
-        e24: { p: 1, from: { p: 0 }, dur: 500 },
+        ...predictor("adapter"), adapter: { o: 1, cls: "is-warn" }, ...fan(true), ...tickets(none),
+        score: { o: 1, text: "held-out ?", cls: "is-warn", delay: 900 }, ask: { cls: "is-good" }, policy: {},
+        q: { p: 1 },
       },
     },
   ],
@@ -92,13 +93,17 @@ export const lesson: Lesson = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function setup(scene: any, shapes: any) {
-  scene.add("n0", { shape: shapes.block({ label: "Two tasks", w: 95, h: 40 }), x: 0, y: 0, shadow: true });
-  scene.add("n1", { shape: shapes.block({ label: "Rules 2/4", w: 95, h: 40 }), x: -1.65, y: 2.5, shadow: true });
-  scene.add("n2", { shape: shapes.block({ label: "Few-shot 3/4", w: 122, h: 40 }), x: 1.65, y: 2.5, shadow: true });
-  scene.add("n3", { shape: shapes.block({ label: "Policy via RAG", w: 140, h: 40 }), x: -1.65, y: 5, shadow: true });
-  scene.add("n4", { shape: shapes.block({ label: "Measure first", w: 131, h: 40 }), x: 1.65, y: 5, shadow: true });
-  scene.link("e01", { from: "n0", to: "n1", anchor: "center", arrow: true, bend: 0 });
-  scene.link("e02", { from: "n0", to: "n2", anchor: "center", arrow: true, bend: 0 });
-  scene.link("e13", { from: "n1", to: "n3", anchor: "center", arrow: true, bend: 0 });
-  scene.link("e24", { from: "n2", to: "n4", anchor: "center", arrow: true, bend: 0 });
+  const top = (id: string, icon: string, title: string, label: string) =>
+    scene.add(id, { shape: shapes.entity({ icon, title, label, w: 170 }), x: 0, y: 0, shadow: true });
+  top("route", "flow", "ROUTING", "3 labels");
+  top("rule", "filter", "RULE", "keywords");
+  top("shot", "prompt", "FEW-SHOT", "examples");
+  top("adapter", "layers", "ADAPTER", "candidate");
+  gold.forEach((label, i) => scene.add(`t${i}`, { shape: shapes.tile({ icon: "token", label, sub: "→ ?" }), x: -2.4 + i * 1.6, y: 7, shadow: true }));
+  scene.add("score", { shape: shapes.pill({ text: "2/4" }), x: 2.8, y: -0.6, o: 0 });
+  scene.add("ask", { shape: shapes.entity({ icon: "user", title: "QUESTION", label: "returns?", w: 160 }), x: 6, y: 0, shadow: true });
+  scene.add("policy", { shape: shapes.db({ title: "POLICY", label: "v1 · v2", sub: "sourced" }), x: 6, y: 7, shadow: true });
+  scene.add("doc", { shape: shapes.packet({ text: "v2", icon: "doc" }), o: 0, at: 0.55, follow: "q" });
+  for (let i = 0; i < 4; i++) scene.link(`e${i}`, { from: "route", to: `t${i}`, anchor: "center", arrow: true, bend: 0 });
+  scene.link("q", { from: "policy", to: "ask", anchor: "center", arrow: true, bend: 0 });
 }
