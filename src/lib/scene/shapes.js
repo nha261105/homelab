@@ -79,9 +79,12 @@ export const shapes = {
   },
   /** A 2.5D duotone entity card with an extruded left icon badge. */
   entity({ w = 160, h = 68, depth = 6, r = 11, icon = "server", title = "", label = "", sub = null } = {}) {
+    // grow to fit the text right of the badge (mono 13.5px label ≈ 8.2px/char, 10.5px title ≈ 7px/char).
+    // Width is fixed at setup: if a later step sets a longer `text`, pass `w` for the longest one.
+    w = Math.max(w, Math.ceil(62 + Math.max(String(label).length * 8.2, String(title).length * 7)));
     const hw = w / 2, yTop = -(h + depth);
     const bx = -hw + 10, by = yTop + (h - 38) / 2;
-    const tx = 20;
+    const tx = 24;
     const titleY = -(depth + h * 0.65);
     const labelY = title ? -(depth + h * 0.31) : -(depth + h * 0.5);
     return {
@@ -146,7 +149,10 @@ export const shapes = {
     const pad = 8, slotY = title ? yTop + 21 : yTop + 8, slotH = title ? h - 29 : h - 16, slotW = w - pad * 2;
     const divs = Array.from({ length: Math.max(0, slots - 1) }, (_, i) => {
       const dx = r2(-slotW / 2 + ((i + 1) * slotW) / slots);
-      return `<path class="ink-soft" d="M${dx} ${slotY + 3} V${slotY + slotH - 3}"/>`;
+      // with a label, dividers shrink to short ticks at the slot edges so they never cross the text
+      return label === ""
+        ? `<path class="ink-soft" d="M${dx} ${slotY + 3} V${slotY + slotH - 3}"/>`
+        : `<path class="ink-soft" d="M${dx} ${slotY + 2} v5M${dx} ${slotY + slotH - 7} v5"/>`;
     }).join("");
     return {
       kind: "hl-queue",
