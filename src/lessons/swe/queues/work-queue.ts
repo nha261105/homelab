@@ -33,6 +33,12 @@ export const lesson: Lesson = {
     { src: "RabbitMQ", name: "RabbitMQ tutorial - Work Queues", lv: "★☆☆", url: "https://www.rabbitmq.com/tutorials/tutorial-two-javascript" },
   ],
   sceneOptions: { unit: 62 },
+  entrance: ["n0", "n1", "n2", "n3", "n4"],
+  legend: [
+    { cls: "acc", label: { vi: "đang xử lý", en: "active" } },
+    { cls: "ac", label: { vi: "đã hoàn tất", en: "completed" } },
+    { cls: "dim", label: { vi: "chưa tới lượt", en: "waiting" } },
+  ],
   steps: [
     {
       title: { vi: "Tách công việc chậm", en: "Move slow work out of the request" }, kind: "problem",
@@ -44,6 +50,8 @@ export const lesson: Lesson = {
         n2: { o: 0.58 },
         n3: { o: 0.58 },
         n4: { o: 0.58 },
+        request: { o: 0 },
+        job: { o: 0 },
       },
     },
     {
@@ -51,11 +59,14 @@ export const lesson: Lesson = {
       body: { vi: "202 nghĩa là Job đã nhận, chưa xong. Client cần ID để kiểm tra status.", en: "A 202 means the job was accepted and is still pending. The client needs its ID to check status." },
       lines: [7, 10], watch: { state: "202 + Job ID" }, verdict: "run", fit: "all",
       scene: {
+        n0: { cls: "is-out" },
         n1: { cls: "is-active" },
         n2: { o: 0.58 },
         n3: { o: 0.58 },
         n4: { o: 0.58 },
-        edge01: { p: 1, from: { p: 0 }, dur: 450 },
+        edge01: { p: 1, from: { p: 0 }, delay: 280, dur: 300 },
+        request: { follow: "edge01", at: 0.36, from: { at: 0.15, o: 0 }, delay: 280, dur: 360 },
+        job: { o: 0 },
       },
     },
     {
@@ -63,11 +74,15 @@ export const lesson: Lesson = {
       body: { vi: "Queue giữ ID tới lúc Worker lấy. Broker thật phải đảm bảo mức bền vững theo yêu cầu.", en: "The queue retains the ID until a worker takes it. A real broker needs the durability required by the service." },
       lines: [5, 6, 12], watch: { state: "Queued" }, verdict: "run", fit: "all",
       scene: {
+        n0: { cls: "is-out" },
+        n1: { cls: "is-good" },
         n2: { cls: "is-active" },
         n3: { o: 0.58 },
         n4: { o: 0.58 },
         edge01: { p: 1 },
-        edge12: { p: 1, from: { p: 0 }, dur: 450 },
+        edge12: { p: 1, from: { p: 0 }, delay: 280, dur: 300 },
+        request: { o: 0 },
+        job: { follow: "edge12", at: 0.36, from: { at: 0.15, o: 0 }, delay: 280, dur: 360 },
       },
     },
     {
@@ -75,11 +90,16 @@ export const lesson: Lesson = {
       body: { vi: "Worker đổi trạng thái từ running sang done. Lượt đọc status sau thấy kết quả.", en: "The worker moves the job from running to done. A later status read sees completion." },
       lines: [15, 17, 18], watch: { state: "Running → Done" }, verdict: "ac", fit: "all",
       scene: {
+        n0: { cls: "is-out" },
+        n1: { cls: "is-good" },
+        n2: { cls: "is-good" },
         n3: { cls: "is-good" },
         n4: { o: 0.58 },
         edge01: { p: 1 },
         edge12: { p: 1 },
-        edge23: { p: 1, from: { p: 0 }, dur: 450 },
+        edge23: { p: 1, from: { p: 0 }, delay: 280, dur: 300 },
+        request: { o: 0 },
+        job: { follow: "edge23", at: 0.36, from: { at: 0.15, o: 0 }, delay: 280, dur: 360 },
       },
     },
     {
@@ -87,11 +107,17 @@ export const lesson: Lesson = {
       body: { vi: "Chạy demo để xem lifecycle, rồi dùng RabbitMQ Work Queues để đối chiếu thời điểm nhận và hoàn thành.", en: "Run the lifecycle demo, then use RabbitMQ Work Queues to compare receive and completion order." },
       lines: [16, 18], watch: { state: "RabbitMQ" }, verdict: "ac", fit: "all",
       scene: {
+        n0: { cls: "is-out" },
+        n1: { cls: "is-good" },
+        n2: { cls: "is-good" },
+        n3: { cls: "is-good" },
         n4: { cls: "is-good" },
         edge01: { p: 1 },
         edge12: { p: 1 },
         edge23: { p: 1 },
-        edge34: { p: 1, from: { p: 0 }, dur: 450 },
+        edge34: { p: 1, from: { p: 0 }, delay: 280, dur: 300 },
+        request: { o: 0 },
+        job: { o: 0 },
       },
     },
   ],
@@ -99,13 +125,15 @@ export const lesson: Lesson = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function setup(scene: any, shapes: any) {
-  scene.add("n0", { shape: shapes.block({ label: "Export report", w: 146, h: 38 }), x: -1.58, y: 0, shadow: true });
-  scene.add("n1", { shape: shapes.block({ label: "202 + Job ID", w: 136, h: 38 }), x: 1.58, y: 0, shadow: true });
-  scene.add("n2", { shape: shapes.block({ label: "Queued", w: 76, h: 38 }), x: 1.58, y: 2.55, shadow: true });
-  scene.add("n3", { shape: shapes.block({ label: "Running → Done", w: 156, h: 38 }), x: -1.58, y: 2.55, shadow: true });
-  scene.add("n4", { shape: shapes.block({ label: "RabbitMQ", w: 96, h: 38 }), x: 0, y: 5.05, shadow: true });
-  scene.link("edge01", { from: "n0", to: "n1", anchor: "center", arrow: true, bend: 0 });
-  scene.link("edge12", { from: "n1", to: "n2", anchor: "center", arrow: true, bend: 0 });
-  scene.link("edge23", { from: "n2", to: "n3", anchor: "center", arrow: true, bend: 0 });
-  scene.link("edge34", { from: "n3", to: "n4", anchor: "center", arrow: true, bend: 0 });
+  scene.add("n0", { shape: shapes.browser({ w: 136, label: "Export report", sub: "POST /reports" }), x: -3.6, y: 0, shadow: true });
+  scene.add("n1", { shape: shapes.server({ w: 148, title: "API", label: "202 + Job ID", sub: "accepted" }), x: 0, y: 0, shadow: true });
+  scene.add("n2", { shape: shapes.queue({ w: 140, title: "JOB QUEUE", label: "report-42", sub: "Queued", slots: 4 }), x: 3.6, y: 0, shadow: true });
+  scene.add("n3", { shape: shapes.entity({ icon: "cpu", title: "WORKER", label: "Running → Done", sub: "job status" }), x: -1.8, y: 5.5, shadow: true });
+  scene.add("n4", { shape: shapes.entity({ icon: "queue", title: "BROKER", label: "RabbitMQ", sub: "delivery policy" }), x: 1.8, y: 5.5, shadow: true });
+  scene.add("request", { shape: shapes.packet({ text: "POST" }), x: -3.6, y: 0, o: 0, at: 0.15 });
+  scene.add("job", { shape: shapes.packet({ text: "JOB", icon: "mail" }), x: 0, y: 0, o: 0, at: 0.15 });
+  scene.link("edge01", { from: "n0", to: "n1", anchor: "center", arrow: true, bend: 0.1 });
+  scene.link("edge12", { from: "n1", to: "n2", anchor: "center", arrow: true, bend: -0.1 });
+  scene.link("edge23", { from: "n2", to: "n3", anchor: "center", arrow: true, bend: 0.1 });
+  scene.link("edge34", { from: "n3", to: "n4", anchor: "center", arrow: true, bend: -0.1 });
 }

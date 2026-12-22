@@ -26,6 +26,12 @@ export const lesson: Lesson = {
     { src: "RabbitMQ", name: "Dead Letter Exchanges", lv: "★☆☆", url: "https://www.rabbitmq.com/docs/dlx" },
   ],
   sceneOptions: { unit: 62 },
+  entrance: ["n0", "n1", "n2", "n3", "n4"],
+  legend: [
+    { cls: "acc", label: { vi: "đang thử lại", en: "retrying" } },
+    { cls: "ac", label: { vi: "đã chuyển vào DLQ", en: "moved to DLQ" } },
+    { cls: "dim", label: { vi: "chờ xử lý", en: "waiting" } },
+  ],
   steps: [
     {
       title: { vi: "Phân loại lỗi xử lý", en: "Classify processing failures" }, kind: "problem",
@@ -56,8 +62,10 @@ export const lesson: Lesson = {
       body: { vi: "Job còn lại lỗi thêm, chờ 2 giây rồi dùng lượt thử cuối.", en: "The other job fails again, waits two seconds, and uses its final attempt." },
       lines: [7], watch: { state: "Wait 2 s" }, verdict: "run", fit: "all",
       scene: {
+        n0: { cls: "is-out" },
+        n1: { cls: "is-good" },
         n2: { cls: "is-active" },
-        n3: { o: 0.58 },
+        n3: { cls: "is-out" },
         n4: { o: 0.58 },
         edge01: { p: 1 },
         edge12: { p: 1, from: { p: 0 }, dur: 450 },
@@ -68,11 +76,14 @@ export const lesson: Lesson = {
       body: { vi: "Sau lượt cuối, chuyển message sang hàng lỗi để điều tra. Demo in ACK hoặc DLQ.", en: "After the final attempt, move the message to a dead-letter queue for investigation. The model prints ACK or DLQ." },
       lines: [9], watch: { state: "DLQ" }, verdict: "ac", fit: "all",
       scene: {
+        n0: { cls: "is-out" },
+        n1: { cls: "is-good" },
+        n2: { cls: "is-good" },
         n3: { cls: "is-good" },
         n4: { o: 0.58 },
         edge01: { p: 1 },
         edge12: { p: 1 },
-        edge13: { p: 1, from: { p: 0 }, dur: 450 },
+        edge23: { p: 1, from: { p: 0 }, delay: 280, dur: 300 },
       },
     },
     {
@@ -83,8 +94,8 @@ export const lesson: Lesson = {
         n4: { cls: "is-good" },
         edge01: { p: 1 },
         edge12: { p: 1 },
-        edge13: { p: 1 },
-        edge34: { p: 1, from: { p: 0 }, dur: 450 },
+        edge23: { p: 1 },
+        edge34: { p: 1, from: { p: 0 }, delay: 280, dur: 300 },
       },
     },
   ],
@@ -92,13 +103,13 @@ export const lesson: Lesson = {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function setup(scene: any, shapes: any) {
-  scene.add("n0", { shape: shapes.block({ label: "Job delivery", w: 136, h: 38 }), x: 0, y: 0, shadow: true });
-  scene.add("n1", { shape: shapes.block({ label: "Wait 1 s", w: 96, h: 38 }), x: 0, y: 2.5, shadow: true });
-  scene.add("n2", { shape: shapes.block({ label: "Wait 2 s", w: 96, h: 38 }), x: -1.58, y: 5.1, shadow: true });
-  scene.add("n3", { shape: shapes.block({ label: "DLQ", w: 64, h: 38 }), x: 1.58, y: 5.1, shadow: true });
-  scene.add("n4", { shape: shapes.block({ label: "Broker policy", w: 146, h: 38 }), x: 0, y: 7.5, shadow: true });
-  scene.link("edge01", { from: "n0", to: "n1", anchor: "center", arrow: true, bend: 0 });
-  scene.link("edge12", { from: "n1", to: "n2", anchor: "center", arrow: true, bend: 0 });
-  scene.link("edge13", { from: "n1", to: "n3", anchor: "center", arrow: true, bend: 0 });
-  scene.link("edge34", { from: "n3", to: "n4", anchor: "center", arrow: true, bend: 0 });
+  scene.add("n0", { shape: shapes.doc({ title: "MESSAGE", label: "job-42", sub: "first attempt" }), x: -3.2, y: 0, shadow: true });
+  scene.add("n1", { shape: shapes.bar({ maxW: 124, h: 26, label: "1 s", sub: "transient ACK" }), x: 0, y: 0, w: 48, shadow: true });
+  scene.add("n2", { shape: shapes.bar({ maxW: 124, h: 26, label: "2 s", sub: "retry again" }), x: 3.2, y: 0, w: 92, shadow: true });
+  scene.add("n3", { shape: shapes.queue({ w: 156, title: "DEAD LETTER", label: "job-42", sub: "inspect", slots: 3 }), x: -1.8, y: 5.5, shadow: true });
+  scene.add("n4", { shape: shapes.entity({ icon: "queue", title: "BROKER", label: "Retry + DLQ", sub: "RabbitMQ policy" }), x: 1.8, y: 5.5, shadow: true });
+  scene.link("edge01", { from: "n0", to: "n1", anchor: "center", arrow: true, bend: 0.1 });
+  scene.link("edge12", { from: "n1", to: "n2", anchor: "center", arrow: true, bend: -0.1 });
+  scene.link("edge23", { from: "n2", to: "n3", anchor: "center", arrow: true, bend: 0.08 });
+  scene.link("edge34", { from: "n3", to: "n4", anchor: "center", arrow: true, bend: 0.1 });
 }
