@@ -5,6 +5,7 @@ import { UI } from "./i18n";
 import { store } from "./chrome";
 import { getProgress, recordStep } from "./progress";
 import { paintProgress } from "./shell";
+import { initPreviews } from "./preview";
 import type { Lang, LessonModule } from "./types";
 
 const lessons = import.meta.glob<LessonModule>("../lessons/*/*/*.ts");
@@ -21,7 +22,7 @@ export async function initLesson(signal: AbortSignal) {
   const lang = document.documentElement.lang as Lang;
   const t = UI[lang];
 
-  const scene = createScene($("#scene"), { unit: 62, origin: [0, 0], ...L.sceneOptions });
+  const scene = createScene($("#scene"), { unit: 62, origin: [0, 0], flow: L.track !== "cp", ...L.sceneOptions });
   setup(scene, shapes);
   signal.addEventListener("abort", () => scene.destroy(), { once: true });
 
@@ -106,6 +107,13 @@ export async function initLesson(signal: AbortSignal) {
 
   const entrance = (map: Record<string, Record<string, unknown>>) => {
     const m = { ...map };
+    if (!L.entrance) {
+      // no order given: whatever this step shows rises in from left to right
+      const shown = [...scene.nodes.values()]
+        .filter((n) => scene.isPlaced(n.id) && Number(m[n.id]?.o ?? n.base.o) >= 0.5 && !m[n.id]?.from && !m[n.id]?.delay)
+        .sort((a, b) => a.base.x - b.base.x || a.base.y - b.base.y);
+      shown.forEach((n, k) => { m[n.id] = { ...(m[n.id] || {}), from: { z: Number(m[n.id]?.z ?? n.base.z) + 0.45, o: 0 }, delay: Math.min(k * 45, 420), dur: 460, ease: "out" }; });
+    }
     (L.entrance ?? []).forEach((id, k) => { m[id] = { ...(m[id] || {}), from: { z: 1.6, o: 0 }, delay: k * 70, dur: 520, ease: "drop", land: true }; });
     return m;
   };
@@ -120,6 +128,7 @@ export async function initLesson(signal: AbortSignal) {
     followStep(i, animate);
   }
 
+  let shownStep = 0;
   function showStep(i: number, { animate }: { animate: boolean }) {
     const s = L.steps[i];
     const next = L.steps[i + 1];
@@ -138,8 +147,11 @@ export async function initLesson(signal: AbortSignal) {
     note.hidden = !s.note;
     if (s.note) $("#noteText").innerHTML = s.note[lang];
     $("#nextText").textContent = next ? `${t.nextLabel}: ${next.title[lang]}` : t.nextLabel;
+    // the text slides in from the side the reader is heading to
+    const slide = i < shownStep ? -18 : 18;
+    shownStep = i;
     if (animate && !reducedMotion.matches) ["#stepTitle", "#stepBody", "#note"].forEach((sel, k) =>
-      $(sel).animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 300, delay: k * 60, easing: "ease-out", fill: "backwards" }));
+      $(sel).animate([{ opacity: 0, transform: `translateX(${slide}px)` }, { opacity: 1, transform: "none" }], { duration: 300, delay: k * 60, easing: "ease-out", fill: "backwards" }));
 
     codeLines.forEach((ln, k) => {
       ln.classList.toggle("hl", s.lines.includes(k + 1));
@@ -178,7 +190,25 @@ export async function initLesson(signal: AbortSignal) {
     history.replaceState(history.state, "", "#step-" + resume);
   }
 
-  const player = createPlayer({ count: L.steps.length, onStep: showStep, keys: false, signal });
+  /* autoplay waits as long as the step takes to read: ~18 characters a second, plus the animation */
+  const SPEEDS = [1, 1.5, 2];
+  const speedBtn = $("#speed"), playBar = $("#playBar");
+  let speed = SPEEDS.includes(Number(store.get("homelab:speed"))) ? Number(store.get("homelab:speed")) : 1;
+  const readTime = (i: number) => {
+    const s = L.steps[i];
+    const chars = (s.title[lang] + s.body[lang] + (s.note?.[lang] ?? "")).replace(/<[^>]+>/g, "").length;
+    return Math.min(18000, Math.max(3500, 1300 + chars * 55)) / speed;
+  };
+  const player = createPlayer({ count: L.steps.length, onStep: showStep, keys: false, signal, interval: readTime });
+  function showSpeed() { speedBtn.textContent = `${speed}×`; }
+  showSpeed();
+  let sweep: Animation | null = null;
+  player.on((p: { playing: boolean; wait: number }) => {
+    sweep?.cancel();
+    sweep = p.playing ? playBar.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: p.wait, fill: "forwards" }) : null;
+  });
+  document.addEventListener("visibilitychange", () => { if (document.hidden && player.playing) player.stop(); }, { signal });
+
   let lastWidth = innerWidth;
   addEventListener("resize", () => {
     if (innerWidth === lastWidth) return; // phones fire this when the address bar hides
@@ -205,6 +235,8 @@ export async function initLesson(signal: AbortSignal) {
     done = true;
     setNavigation(player.index, player.playing);
     paintProgress();
+    celebrate(from);
+    if (mobile.matches) stepCard.scrollIntoView({ block: "center", behavior: reducedMotion.matches ? "instant" : "smooth" });
     if (from === finish || mobileNext.disabled) (nextLesson ?? completed).focus({ preventScroll: true });
   }
 
@@ -223,8 +255,45 @@ export async function initLesson(signal: AbortSignal) {
       e.preventDefault();
       if (e.key === "ArrowRight" && player.index < L.steps.length - 1) player.next();
       if (e.key === "ArrowLeft" && player.index > 0) player.prev();
-    }
+    } else if (e.key.toLowerCase() === "f" && desktop.matches) setPresent(!app.classList.contains("present"));
+    else if (e.key.toLowerCase() === "p") player.toggle();
+    else if (e.key === "Escape" && app.classList.contains("present")) setPresent(false);
   }, { signal });
+
+  /* Presentation: only the scene and its text, as large as the screen allows. */
+  const desktop = matchMedia("(min-width: 1101px)");
+  const presentBtn = $("#present");
+  function setPresent(on: boolean) {
+    app.classList.toggle("present", on);
+    presentBtn.setAttribute("aria-pressed", String(on));
+    const label = on ? t.exitPresent : t.present;
+    presentBtn.setAttribute("aria-label", label);
+    presentBtn.title = `${label} (${on ? "Esc" : "F"})`;
+    if (on && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => { /* stays in the window */ });
+    if (!on && document.fullscreenElement) void document.exitFullscreen();
+  }
+  presentBtn.addEventListener("click", () => setPresent(!app.classList.contains("present")), { signal });
+  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && app.classList.contains("present")) setPresent(false); }, { signal });
+  desktop.addEventListener("change", () => { if (!desktop.matches) setPresent(false); }, { signal });
+  if (document.fullscreenElement && desktop.matches) setPresent(true); // came from the previous lesson's presentation
+
+  /* Phones: swipe the step text (or anything around the scene) to change step. The scene itself scrolls sideways. */
+  let touch: { x: number; y: number } | null = null;
+  const lessonCard = $(".lesson");
+  lessonCard.addEventListener("touchstart", (e) => {
+    const one = e.touches.length === 1 && !(wide() && viewport.contains(e.target as Node));
+    touch = one && mobile.matches ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  }, { signal, passive: true });
+  lessonCard.addEventListener("touchend", (e) => {
+    if (!touch) return;
+    const dx = e.changedTouches[0].clientX - touch.x, dy = e.changedTouches[0].clientY - touch.y;
+    touch = null;
+    if (Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx) * 0.6 || !getSelection()?.isCollapsed) return;
+    if (dx < 0 && player.index < L.steps.length - 1) moveStep(() => player.next());
+    if (dx > 0 && player.index > 0) moveStep(() => player.prev());
+  }, { signal, passive: true });
+
+  initPreviews(signal);
 
   const theory = document.querySelector<HTMLDialogElement>("#theoryDialog");
   if (theory) {
@@ -291,6 +360,12 @@ export async function initLesson(signal: AbortSignal) {
       else nextLesson?.click();
     } else if (b === finish) complete(b);
     else if (b.id === "play") player.toggle();
+    else if (b === speedBtn) {
+      speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
+      store.set("homelab:speed", String(speed));
+      showSpeed();
+      player.retime();
+    }
     else if (b.dataset.go !== undefined) player.go(+b.dataset.go);
     else if (b.id === "replay") {
       const i = player.index;
@@ -308,6 +383,29 @@ export async function initLesson(signal: AbortSignal) {
   }, { signal });
 
   initResizers();
+}
+
+/** A short burst of paper in the site's colours, from the button that finished the lesson. */
+function celebrate(from: HTMLElement) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const r = from.getBoundingClientRect();
+  const box = document.createElement("div");
+  box.className = "confetti";
+  box.style.left = `${r.left + r.width / 2}px`;
+  box.style.top = `${r.top}px`;
+  document.body.append(box);
+  const runs = Array.from({ length: 42 }, (_, k) => {
+    const bit = document.createElement("i");
+    bit.className = `cf-${k % 4}`;
+    box.append(bit);
+    const x = (Math.random() - 0.5) * 420, up = 140 + Math.random() * 220, turn = (Math.random() - 0.5) * 900;
+    return bit.animate([
+      { transform: "translate(0, 0) rotate(0)", opacity: 1, easing: "cubic-bezier(.1, .7, .4, 1)" },
+      { transform: `translate(${x * 0.75}px, ${-up}px) rotate(${turn * 0.6}deg)`, opacity: 1, offset: 0.4, easing: "cubic-bezier(.5, 0, .9, .6)" },
+      { transform: `translate(${x}px, ${80 + Math.random() * 120}px) rotate(${turn}deg)`, opacity: 0 },
+    ], { duration: 1300 + Math.random() * 500, fill: "forwards" }).finished;
+  });
+  void Promise.allSettled(runs).then(() => box.remove());
 }
 
 async function copyText(text: string) {

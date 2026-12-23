@@ -15,7 +15,7 @@ export function getStaticPaths() {
       return {
         params: { lang, track: track.key, topic: topic.key, lesson: slug },
         props: { track, topic, topicNo, nextLesson: next?.track.key === track.key
-          ? { href: next.href(lang), title: next.title[lang] }
+          ? { href: next.href(lang), title: next.title[lang], key: next.key, topic: next.topic.title[lang], sameTopic: next.topic.key === topic.key }
           : undefined },
       };
     }),
@@ -29,6 +29,9 @@ const t = UI[lang];
 const first = L.steps[0];
 const lessonNo = topic.lessons.findIndex((l) => l.slug === slug) + 1;
 const pad = (n: number) => String(n).padStart(2, "0");
+const topicKeys = topic.lessons.filter((l) => getLesson(trackKey, topicKey, l.slug)).map((l) => lessonKey(trackKey, topicKey, l.slug));
+/** Steps that are not a plain "step" get a small sign instead of a number, so the shape of the lesson shows. */
+const kindIcon: Record<string, string> = { problem: "help", concept: "bulb", answer: "target", recap: "flag" };
 const kindLabel = (k: string) => t[`k${k}` as keyof typeof t];
 ---
 <Base lang={lang} track={track.key} title={`${tr(L.title, lang)} · HomeLab`} description={L.summary[lang]} lesson={lessonKey(trackKey, topicKey, slug)}>
@@ -48,7 +51,7 @@ const kindLabel = (k: string) => t[`k${k}` as keyof typeof t];
     </header>
 
     <div class="mobile-instruction" id="mobileInstruction"></div>
-    <section class="stage floor" aria-label={tr(L.title, lang)}>
+    <section class="stage floor" id="stage" aria-label={tr(L.title, lang)}>
       <div class="stage-bar">
         <div class="stats">
           {L.watch.map((w) => (
@@ -57,8 +60,10 @@ const kindLabel = (k: string) => t[`k${k}` as keyof typeof t];
         </div>
         <div class="stage-ctl">
           <button class="pill-btn icon-only" id="replay" aria-label={t.replay} title={t.replay}><Icon name="replay" size={14} /></button>
-          <button class="pill-btn" id="play"><span class="when-paused"><Icon name="play" size={13} />{t.playShort}</span><span class="when-playing"><Icon name="pause" size={13} />{t.pauseShort}</span></button>
+          <button class="pill-btn" id="play"><span class="when-paused"><Icon name="play" size={13} />{t.playShort}</span><span class="when-playing"><Icon name="pause" size={13} />{t.pauseShort}</span><i class="play-bar" id="playBar"></i></button>
+          <button class="pill-btn" id="speed" aria-label={t.speed} title={t.speed}>1×</button>
           <button class="pill-btn icon-only" id="zoomScene" aria-label={t.zoomScene} title={t.zoomScene} aria-haspopup="dialog" aria-controls="sceneDialog"><Icon name="zoom" size={15} /></button>
+          <button class="pill-btn icon-only" id="present" aria-pressed="false" aria-label={t.present} title={`${t.present} (F)`}><span class="p-on"><Icon name="present" size={16} /></span><span class="p-off"><Icon name="close" size={16} /></span></button>
           <button class="pill-btn icon-only" id="copyLink" aria-label={t.copyLink} title={t.copyLink}><Icon name="link" size={14} /></button>
         </div>
       </div>
@@ -80,7 +85,7 @@ const kindLabel = (k: string) => t[`k${k}` as keyof typeof t];
         <button class="round-btn" id="prevArrow" aria-label={t.back}><Icon name="chevron-left" size={16} /></button>
         <ol id="stepList">
           {L.steps.map((s, k) => (
-            <li><button data-go={k} class={k === 0 ? "cur" : ""}><span class="dot">{k + 1}</span><span class="lbl">{s.title[lang]}</span></button></li>
+            <li data-kind={s.kind}><button data-go={k} class={k === 0 ? "cur" : ""} aria-label={`${k + 1}. ${s.title[lang]}`}><span class="dot">{kindIcon[s.kind] ? <Icon name={kindIcon[s.kind]} size={14} /> : k + 1}</span><span class="lbl">{s.title[lang]}</span></button></li>
           ))}
         </ol>
         <button class="round-btn" id="nextArrow" aria-label={t.nextLabel}><Icon name="chevron-right" size={16} /></button>
@@ -129,8 +134,13 @@ const kindLabel = (k: string) => t[`k${k}` as keyof typeof t];
       <div class="lesson-finish" id="lessonFinish" hidden>
         <button class="btn3d" id="finishLesson"><Icon name="check" size={15} />{t.finishLesson}</button>
         <span class="lesson-finished" id="lessonFinished" role="status" hidden><Icon name="check" size={16} />{t.lessonFinished}</span>
-        {nextLesson && <a class="btn3d primary next-lesson" href={nextLesson.href}>
-          <span><small>{t.nextLesson}</small>{nextLesson.title}</span><Icon name="arrow-right" size={15} />
+        <p class="ch-progress" data-prog-keys={topicKeys.join(",")}>
+          <span class="segs" aria-hidden="true">{topicKeys.map((k) => <i data-lesson-key={k}></i>)}</span>
+          <span class="mono dim"><b data-prog-done>0</b>/{topicKeys.length} {t.chapterDone}</span>
+        </p>
+        {nextLesson && <a class="next-lesson" href={nextLesson.href} data-preview-card>
+          <span class="preview floor" data-preview={nextLesson.key} aria-hidden="true"><svg></svg></span>
+          <span class="nl-text"><small>{t.nextLesson}{!nextLesson.sameTopic && ` · ${nextLesson.topic}`}</small><b>{nextLesson.title}</b></span><Icon name="arrow-right" size={16} />
         </a>}
       </div>
     </section>

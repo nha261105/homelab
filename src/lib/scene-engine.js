@@ -79,7 +79,8 @@ function numeric(obj) {
 /**
  * Create a scene inside an <svg>.
  * @param {SVGSVGElement} svg
- * @param {{unit?:number, origin?:[number,number], mode?:"flat"|"iso", angle?:number, view?:number[], pad?:number}} options
+ * @param {{unit?:number, origin?:[number,number], mode?:"flat"|"iso", angle?:number, view?:number[], pad?:number, flow?:boolean}} options
+ * `flow`: a dot travels a few times along each arrow a step draws (SWE/AI: where the data goes).
  */
 export function createScene(svg, options = {}) {
   const o = { unit: 62, origin: [0, 0], mode: "flat", angle: 26, view: [0, 0, 600, 300], pad: 28, ...options };
@@ -184,10 +185,18 @@ export function createScene(svg, options = {}) {
     g.append(path);
     let head = null;
     if (arrow) { head = el("path", { class: "hl-arrow" }); g.append(head); }
+    let flow = null;
+    if (o.flow && arrow) {
+      const timing = { begin: "indefinite", dur: "1.7s", repeatCount: 4 };
+      flow = { dot: el("circle", { class: "hl-flow", r: 3.4, opacity: 0 }), move: el("animateMotion", timing), fade: el("animate", { ...timing, attributeName: "opacity", values: "0;1;1;0", keyTimes: "0;.12;.86;1" }) };
+      flow.dot.append(flow.move, flow.fade);
+      g.append(flow.dot);
+    }
     layers.links.append(g);
     const n = blank(id, "link", g, { kind: "hl-link" }, { p, o: op, bend }, cls);
     n.path = path;
     n.head = head;
+    n.flow = flow;
     n.anchor = anchor;
     n.ends = [from, to];
     nodes.set(id, n);
@@ -199,6 +208,14 @@ export function createScene(svg, options = {}) {
    * Apply one entry to a node.
    * entry: { ...numeric targets, cls, text, fx, bob, ends, from, delay, dur, ease, arc, land }
    */
+  /** Start / stop the dots that run along a link once it is drawn. */
+  function setFlow(n, on) {
+    if (!n.flow || n.flow.on === on) return;
+    n.flow.on = on;
+    if (on) n.flow.move.setAttribute("path", n.path.getAttribute("d"));
+    for (const a of [n.flow.move, n.flow.fade]) on ? a.beginElement() : a.endElement();
+  }
+
   function applyEntry(n, e, { fast, t0, base, defaultCls, baseFollow }) {
     const { cls, text, sub, follow, fx, bob = 0, ends, from, delay = 0, dur = 560, ease: ez = "inOut", arc = 0, land, ...rest } = e;
     const target = { ...base, ...numeric(rest) };
@@ -208,6 +225,7 @@ export function createScene(svg, options = {}) {
     else if (baseFollow !== undefined) n.follow = baseFollow;
     n.pending = [];
     n.fx = [];
+    setFlow(n, false);
     if (fast) {
       Object.assign(n.props, target);
       n.tween = null;
@@ -413,6 +431,7 @@ export function createScene(svg, options = {}) {
             Object.assign(n.props, tw.to);
             n.tween = null;
             if (tw.land) addFx(n, "squash", t);
+            if (n.flow && n.props.p >= 1 && n.props.o >= 0.6) setFlow(n, true);
           }
         }
       }
@@ -476,15 +495,17 @@ export function createScene(svg, options = {}) {
 
 /**
  * Step player: prev / next / play / keyboard / #step-N in the URL.
- * @param {{count:number, onStep:(i:number, ctx:{animate:boolean})=>void, interval?:number, keys?:boolean, hash?:string|null, signal?:AbortSignal}} opts
- * Pass `signal` (or call `destroy()`) to remove its window listeners — needed with client-side page swaps.
+ * @param {{count:number, onStep:(i:number, ctx:{animate:boolean})=>void, interval?:number|((i:number)=>number), keys?:boolean, hash?:string|null, signal?:AbortSignal}} opts
+ * `interval` may depend on the step (reading time). Pass `signal` (or call `destroy()`) to remove its window listeners — needed with client-side page swaps.
  */
 export function createPlayer({ count, onStep, interval = 2300, keys = true, hash = "step-", signal }) {
   const life = new AbortController();
   signal?.addEventListener("abort", () => life.abort(), { once: true });
-  life.signal.addEventListener("abort", () => { if (timer) clearInterval(timer); timer = 0; }, { once: true });
+  life.signal.addEventListener("abort", () => { clearTimeout(timer); playing = false; }, { once: true });
   let i = 0;
   let timer = 0;
+  let playing = false;
+  let wait = 0;
   const subs = new Set();
   const emit = () => subs.forEach((f) => f(api));
   const clamp = (n) => Math.max(0, Math.min(count - 1, n));
@@ -497,14 +518,27 @@ export function createPlayer({ count, onStep, interval = 2300, keys = true, hash
     emit();
   }
   function stop(notify = true) {
-    if (timer) clearInterval(timer);
-    timer = 0;
+    clearTimeout(timer);
+    playing = false;
     if (notify) emit();
   }
+  const waitOn = (n) => (typeof interval === "function" ? interval(n) : interval);
+  /** Wait on the current step, then move on; ends on the last step. */
+  function schedule() {
+    clearTimeout(timer);
+    wait = waitOn(i);
+    timer = setTimeout(() => {
+      playing = i + 1 < count - 1;
+      wait = waitOn(i + 1);
+      go(i + 1, { fromPlay: true });
+      if (playing) schedule();
+    }, wait);
+  }
   function play() {
-    if (timer) return;
+    if (playing) return;
     if (i >= count - 1) go(0);
-    timer = setInterval(() => (i >= count - 1 ? stop() : go(i + 1, { fromPlay: true })), interval);
+    playing = true;
+    schedule();
     emit();
   }
   const api = {
@@ -513,11 +547,15 @@ export function createPlayer({ count, onStep, interval = 2300, keys = true, hash
     prev: () => go(i - 1),
     play,
     stop,
-    toggle: () => (timer ? stop() : play()),
+    toggle: () => (playing ? stop() : play()),
+    /** Start the wait again, e.g. after `interval` starts returning other values. */
+    retime: () => { if (playing) { schedule(); emit(); } },
     on: (f) => (subs.add(f), () => subs.delete(f)),
     get index() { return i; },
     get count() { return count; },
-    get playing() { return !!timer; },
+    get playing() { return playing; },
+    /** ms the player waits on the current step. */
+    get wait() { return wait; },
     destroy: () => life.abort(),
   };
   if (keys) {

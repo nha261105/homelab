@@ -75,6 +75,19 @@
 [data-track="swe"]   { --trk: var(--wine);   --trk-soft: var(--wine-soft); }
 [data-track="ai"]    { --trk: var(--gold);   --trk-soft: var(--gold-soft); }
 [data-track="paper"] { --trk: var(--forest); --trk-soft: var(--forest-soft); }
+/* every track has its own floor under the scenes: CP dot grid · SWE blueprint · AI rings (vector space) · Papers ruled sheet */
+:root, [data-track] {
+  --floor-tint: color-mix(in srgb, var(--trk) 7%, var(--bg));
+  --floor-line: color-mix(in srgb, var(--trk) 9%, var(--dot));
+}
+:root, [data-track="cp"] { --floor-img: radial-gradient(circle, var(--dot) 1.2px, transparent 1.7px); --floor-size: 22px 22px; }
+[data-track="swe"] {
+  --floor-img: linear-gradient(color-mix(in srgb, var(--floor-line) 75%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--floor-line) 75%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--floor-line) 38%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--floor-line) 38%, transparent) 1px, transparent 1px);
+  --floor-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+}
+[data-track="ai"] { --floor-img: repeating-radial-gradient(circle at 50% 58%, transparent 0 42px, color-mix(in srgb, var(--floor-line) 80%, transparent) 42.6px 43.4px, transparent 44px); --floor-size: 100% 100%; }
+[data-track="paper"] { --floor-img: linear-gradient(color-mix(in srgb, var(--floor-line) 80%, transparent) 1px, transparent 1px); --floor-size: 100% 24px; }
 
 /* ---------- scene vocabulary (SVG). Colours live here, motion lives in the engine. ---------- */
 .hl-shadow { fill: var(--shadow); }
@@ -165,6 +178,8 @@
 
 .hl-frame.is-good .bg { fill: var(--ac-soft); stroke: var(--ac); }
 .hl-frame.is-bad .bg { fill: var(--wa-soft); stroke: var(--wa); }
+.hl-flow { fill: var(--acc); }
+.v-gt .hl-flow { fill: var(--wa); } .v-lt .hl-flow { fill: var(--tle); } .v-eq .hl-flow { fill: var(--ac); }
 .hl-link .hl-arrow { fill: var(--acc); stroke: none; transition: fill .3s; }
 .hl-link.v-gt path { stroke: var(--wa); } .hl-link.v-lt path { stroke: var(--tle); } .hl-link.v-eq path { stroke: var(--ac); }
 .hl-link.v-gt .hl-arrow { fill: var(--wa); } .hl-link.v-lt .hl-arrow { fill: var(--tle); } .hl-link.v-eq .hl-arrow { fill: var(--ac); }

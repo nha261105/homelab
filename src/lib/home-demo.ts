@@ -1,40 +1,50 @@
-/* Home page: plays a real lesson's steps on a loop in the hero card. */
-import { createScene, shapes, prefersReducedMotion } from "./scene-engine.js";
+/* Home page: the hero card plays one lesson per track in turn. */
+import { createPreview, initPreviews } from "./preview";
+import { prefersReducedMotion } from "./scene-engine.js";
 import { UI } from "./i18n";
-import type { Lang, LessonModule } from "./types";
+import type { Lang } from "./types";
 
-const lessons = import.meta.glob<LessonModule>("../lessons/*/*/*.ts");
+export function initHome(signal: AbortSignal) {
+  initHero(signal);
+  initPreviews(signal);
+}
 
-export async function initDemo(signal: AbortSignal) {
+function initHero(signal: AbortSignal) {
   const host = document.querySelector<HTMLElement>("[data-demo]");
-  const load = host && lessons[`../lessons/${host.dataset.demo}.ts`];
-  if (!host || !load) return;
-  const { lesson: L, setup } = await load();
-  if (signal.aborted) return;
-  const lang = document.documentElement.lang as Lang;
-  const t = UI[lang];
-  const scene = createScene(host.querySelector("svg")!, { unit: 62, origin: [0, 0], ...L.sceneOptions, pad: 36 });
-  setup(scene, shapes);
-  signal.addEventListener("abort", () => scene.destroy(), { once: true });
-  const caption = document.getElementById("demoCaption");
+  if (!host) return;
+  const t = UI[document.documentElement.lang as Lang];
+  const tabs = [...host.querySelectorAll<HTMLButtonElement>("[data-demo-key]")];
+  const link = host.querySelector<HTMLAnchorElement>("[data-demo-link]")!;
+  const caption = host.querySelector<HTMLElement>("[data-demo-cap]")!;
+  const toggle = host.querySelector<HTMLButtonElement>("[data-demo-toggle]")!;
+  let at = 0, wanted = !prefersReducedMotion();
 
-  const show = (i: number, animate: boolean) => {
-    const s = L.steps[i];
-    scene.state(s.scene, { animate, fit: s.fit });
-    if (caption) caption.textContent = `${L.title[lang]} · ${t.step} ${i + 1}: ${s.title[lang]}`;
-  };
-
-  if (prefersReducedMotion()) { show(Math.min(4, L.steps.length - 1), false); return; }
-
-  let i = 1;
-  show(0, false);
-  show(1, true);
-  let timer = 0;
-  const tick = () => { i = (i + 1) % L.steps.length; show(i, true); };
-  const start = () => { if (!timer) timer = window.setInterval(tick, 2400); };
-  const stop = () => { clearInterval(timer); timer = 0; };
-  const io = new IntersectionObserver(([e]) => (e.isIntersecting ? start() : stop()));
+  const preview = createPreview(host, {
+    signal, pad: 30, interval: 2300,
+    onStep: (title, i, n) => { caption.textContent = `${t.step} ${i + 1}/${n} · ${title}`; },
+    onEnd: () => { select((at + 1) % tabs.length); },
+  });
+  function select(i: number) {
+    at = i;
+    const tab = tabs[i];
+    tabs.forEach((b) => b.setAttribute("aria-pressed", String(b === tab)));
+    host!.dataset.track = tab.dataset.track;
+    link.href = tab.dataset.href!;
+    void preview.show(tab.dataset.demoKey!);
+  }
+  function run(on: boolean) {
+    if (on) preview.play(); else preview.pause();
+    toggle.setAttribute("aria-pressed", String(!on));
+  }
+  tabs.forEach((b, i) => b.addEventListener("click", () => select(i), { signal }));
+  toggle.hidden = !wanted;
+  toggle.addEventListener("click", () => { wanted = !wanted; run(wanted); }, { signal });
+  select(0);
+  // only while it can be seen
+  let seen = false;
+  const update = () => run(wanted && seen && !document.hidden);
+  const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (wanted) update(); });
   io.observe(host);
-  document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()), { signal });
-  signal.addEventListener("abort", () => { stop(); io.disconnect(); }, { once: true });
+  document.addEventListener("visibilitychange", () => { if (wanted) update(); }, { signal });
+  signal.addEventListener("abort", () => io.disconnect(), { once: true });
 }

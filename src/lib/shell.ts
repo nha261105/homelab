@@ -195,7 +195,14 @@ function initDrawer(signal: AbortSignal) {
     if (open) (side!.querySelector<HTMLElement>('.file[aria-current="page"]') ?? close!).focus();
     else if (restore && media.matches) btn!.focus({ preventScroll: true });
   }
-  btn.addEventListener("click", () => set(true), { signal });
+  // wide screens: the tree can be put away; the same menu button brings it back
+  const tree = (show: boolean) => {
+    if (show) delete document.documentElement.dataset.tree; else document.documentElement.dataset.tree = "off";
+    store.set("homelab:tree", show ? "" : "off");
+    (show ? $("treeHide") : btn)?.focus({ preventScroll: true });
+  };
+  $("treeHide")?.addEventListener("click", () => tree(false), { signal });
+  btn.addEventListener("click", () => (media.matches ? set(true) : tree(true)), { signal });
   close.addEventListener("click", () => set(false, true), { signal });
   scrim.addEventListener("click", () => set(false, true), { signal });
   media.addEventListener("change", () => set(false), { signal });
@@ -243,23 +250,31 @@ function initResume() {
   const label = $("trackStartLabel");
   if (!start || !label) return;
   const progress = getProgress();
-  const entries = [...document.querySelectorAll<HTMLElement>(".chapter-grid [data-lesson-key]")];
+  const entries = [...document.querySelectorAll<HTMLElement>(".chapter-grid li[data-lesson-key]")];
+  /** The button and the thumbnail above it lead to the same lesson. */
+  const point = (href: string, key: string) => {
+    start.href = href;
+    const thumb = $<HTMLAnchorElement>("trackPreview");
+    if (thumb) { thumb.href = href; thumb.dataset.preview = key; }
+  };
+  const name = (a: HTMLAnchorElement) => a.children[1].textContent!.trim();
   const candidate = entries
-    .map((entry) => ({ link: entry.querySelector<HTMLAnchorElement>("a")!, progress: progress[entry.dataset.lessonKey!] }))
+    .map((entry) => ({ key: entry.dataset.lessonKey!, link: entry.querySelector<HTMLAnchorElement>("a")!, progress: progress[entry.dataset.lessonKey!] }))
     .filter(({ progress }) => progress && !progress.done && Number.isInteger(progress.step) && progress.step > 0)
     .sort((a, b) => b.progress.at.localeCompare(a.progress.at))[0];
   if (!candidate) {
-    const next = entries.find((entry) => !progress[entry.dataset.lessonKey!]?.done)?.querySelector("a");
-    if (next && next !== entries[0]?.querySelector("a")) {
-      start.href = next.href;
-      label.textContent = `${UI[document.documentElement.lang as Lang].nextLesson}: ${next.textContent!.trim()}`;
+    const row = entries.find((entry) => !progress[entry.dataset.lessonKey!]?.done);
+    const next = row?.querySelector("a");
+    if (row && next && row !== entries[0]) {
+      point(next.href, row.dataset.lessonKey!);
+      label.textContent = `${UI[document.documentElement.lang as Lang].nextLesson}: ${name(next)}`;
     }
     return;
   }
   const step = candidate.progress.step;
-  start.href = candidate.link.href + "#step-" + step;
+  point(candidate.link.href + "#step-" + step, candidate.key);
   label.textContent = UI[document.documentElement.lang as Lang].resumeAt.replace("{step}", String(step))
-    + " · " + candidate.link.textContent!.trim();
+    + " · " + name(candidate.link);
 }
 
 /** Set up the shell of the current page. `signal` aborts when the page is swapped out. */

@@ -158,6 +158,15 @@ aliases such as `cache` → `zap` work too. Need one that is missing? Add it to 
 | `bob` | gentle idle float (0.04–0.06) — only for the answer |
 | `ends` | change the two nodes a link connects |
 
+### What the site adds by itself
+
+- **Thumbnails** (home, track pages, "next lesson") are the real lesson, resting on its `kind: "answer"` step. Make that step
+  look complete and readable small: it is the lesson's cover.
+- **Dots along arrows** (SWE, AI): every `arrow: true` link a step draws (`p: 1, from: { p: 0 }`) gets a dot running from → to for a
+  few seconds. So the link's direction must be the direction the data really goes. Links left over from an earlier step stay still.
+- **First paint**: without `entrance`, everything visible rises in from left to right.
+- **Autoplay** waits by the length of `title` + `body` + `note`; the stepper marks problem, concept, answer and recap with a sign.
+
 ### Rhythm of one step
 
 | t (ms) | What happens |

@@ -2,7 +2,7 @@
 /* Home: a simple overview inside the app shell — what HomeLab is, the tracks, what was added. */
 import Base from "../../layouts/Base.astro";
 import Icon from "../../components/Icon.astro";
-import { TRACKS, allLessons, readyIn, isReady } from "../../lib/catalog";
+import { TRACKS, allLessons, readyIn } from "../../lib/catalog";
 import { UI, nLessons } from "../../lib/i18n";
 import { LANGS, tr, type Lang } from "../../lib/types";
 
@@ -11,7 +11,10 @@ const lang = Astro.params.lang as Lang;
 const t = UI[lang];
 const lessons = allLessons();
 const featured = lessons[0];
-const demo = lessons.find((l) => l.key === "swe/caching/cache-aside") ?? featured; // wide scene, fills the hero card
+/** The hero plays one lesson per track; each track card shows another one. */
+const byKey = (key: string) => lessons.find((l) => l.key === key);
+const demos = ["swe/caching/cache-aside", "cp/two-pointers/pair-sum", "ai/rag/rag-pipeline"].flatMap((k) => byKey(k) ?? []);
+const cover: Record<string, string> = { cp: "cp/graphs/bfs-grid", swe: "swe/request-path/reverse-proxy", ai: "ai/embeddings/top-k-and-retrieval-recall", paper: "@paper" };
 const topicTotal = TRACKS.reduce((n, tk) => n + tk.topics.length, 0);
 const added = [...lessons].sort((a, b) => b.added.localeCompare(a.added)).slice(0, 6);
 const fmt = (iso: string) => (iso ? new Date(iso).toLocaleDateString(lang === "vi" ? "vi-VN" : "en-GB", { day: "2-digit", month: "2-digit", year: "numeric" }) : "");
@@ -32,13 +35,19 @@ const pad = (n: number) => String(n).padStart(2, "0");
         </div>
         {featured && <a class="btn3d primary ov-start" id="homeStart" href={featured.href(lang)}><span id="homeStartLabel">{t.startWith}: {tr(featured.lesson.title, lang)}</span><Icon name="arrow-right" size={15} /></a>}
       </div>
-      {demo && (
-        <a class="ov-demo floor" href={demo.href(lang)} data-demo={demo.key} data-track={demo.track.key}>
-          <svg id="demoScene" aria-hidden="true"></svg>
-          <span class="ov-demo-cap"><span class="chip on">{demo.track.short}</span><span id="demoCaption">{tr(demo.lesson.title, lang)}</span></span>
-          <span class="btn3d primary sm">{t.tryIt}<Icon name="arrow-right" size={14} /></span>
-        </a>
-      )}
+      <div class="ov-demo floor" data-demo data-track={demos[0].track.key}>
+        <div class="ov-demo-tabs" role="group" aria-label={t.tryIt}>
+          {demos.map((d, k) => (
+            <button type="button" data-demo-key={d.key} data-track={d.track.key} data-href={d.href(lang)} aria-pressed={k === 0 ? "true" : "false"}><Icon name={d.track.icon} size={13} />{d.track.short}</button>
+          ))}
+        </div>
+        <button type="button" class="icon-btn ov-demo-toggle" data-demo-toggle aria-pressed="false" aria-label={t.pauseShort} title={t.pauseShort} hidden><span class="d-pause"><Icon name="pause" size={14} /></span><span class="d-play"><Icon name="play" size={14} /></span></button>
+        <svg aria-hidden="true"></svg>
+        <div class="ov-demo-cap">
+          <span data-demo-cap></span>
+          <a class="btn3d primary sm" data-demo-link href={demos[0].href(lang)}>{t.tryIt}<Icon name="arrow-right" size={14} /></a>
+        </div>
+      </div>
     </section>
 
     <ul class="track-grid">
@@ -46,19 +55,12 @@ const pad = (n: number) => String(n).padStart(2, "0");
         const ready = readyIn(tk);
         const n = ready.length;
         return (
-          <li class="card track-card" data-track={tk.key}>
+          <li class="card track-card" data-track={tk.key} data-preview-card>
+            <a class="preview floor" href={`/${lang}/${tk.key}/`} data-preview={cover[tk.key]} tabindex="-1" aria-hidden="true"><svg></svg></a>
             <a class="tc-link" href={`/${lang}/${tk.key}/`}>
-              <span class="tc-ic"><Icon name={tk.icon} size={20} /></span>
-              <span class="tc-name">{tk.name}</span>
+              <span class="tc-name"><span class="tc-ic"><Icon name={tk.icon} size={17} /></span>{tk.name}</span>
               <span class="tc-blurb">{tk.blurb[lang]}</span>
             </a>
-            <ol class="tc-chapters">
-              {tk.topics.slice(0, 5).map((tp, k) => {
-                const ready = tp.lessons.find((l) => isReady(tk, tp, l.slug));
-                return <li class={ready ? "on" : ""}><span class="mono">{pad(k + 1)}</span>{tp.title[lang]}</li>;
-              })}
-              {tk.topics.length > 5 && <li class="more">+{tk.topics.length - 5}</li>}
-            </ol>
             {n > 0 && (
               <div class="tc-prog" data-prog-keys={ready.map((l) => l.key).join(",")}>
                 <span class="bar"><i data-prog-bar style="width:0%"></i></span>
@@ -81,7 +83,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
           <li data-track={l.track.key}>
             <a href={l.href(lang)}>
               <span class="chip on">{l.track.short}</span>
-              <span class="r-main"><b>{tr(l.lesson.title, lang)}</b><span>{pad(l.topicNo)}. {l.topic.title[lang]} · {l.title[lang]}</span></span>
+              <span class="r-main"><b>{tr(l.lesson.title, lang)}</b><span>{pad(l.topicNo)}. {l.topic.title[lang]} </span></span>
               <span class="mono dim">{l.lesson.minutes} {t.minutes} · {l.lesson.steps.length} {t.stepsN}</span>
               <time class="mono dim" datetime={l.added}>{fmt(l.added)}</time>
             </a>
@@ -94,6 +96,6 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 <script>
   import { onEveryPage } from "../../lib/page";
-  import { initDemo } from "../../lib/home-demo";
-  onEveryPage("demo", initDemo);
+  import { initHome } from "../../lib/home-demo";
+  onEveryPage("home", initHome);
 </script>

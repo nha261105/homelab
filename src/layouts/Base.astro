@@ -46,7 +46,7 @@ const index = TRACKS.flatMap((tk) => tk.topics.flatMap((tp) => tp.lessons.map((l
   <!-- saved theme before first paint, and again after every client-side page swap -->
   <script is:inline>
     (function () {
-      var apply = function () { try { var t = localStorage.getItem("homelab:theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) {} };
+      var apply = function () { try { var t = localStorage.getItem("homelab:theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; if (localStorage.getItem("homelab:tree") === "off") document.documentElement.dataset.tree = "off"; } catch (e) {} };
       apply();
       if (!window.__hlTheme) { window.__hlTheme = 1; document.addEventListener("astro:after-swap", apply); }
     })();

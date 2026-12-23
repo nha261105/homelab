@@ -2,7 +2,7 @@
 /* Track overview inside the shell: what the track is, progress, and every chapter with its lessons. */
 import Base from "../../../layouts/Base.astro";
 import Icon from "../../../components/Icon.astro";
-import { TRACKS, readyIn, isReady, lessonHref, lessonKey } from "../../../lib/catalog";
+import { TRACKS, getLesson, readyIn, isReady, lessonHref, lessonKey } from "../../../lib/catalog";
 import { UI, nLessons } from "../../../lib/i18n";
 import { LANGS, tr, type Lang } from "../../../lib/types";
 
@@ -15,6 +15,20 @@ const t = UI[lang];
 const ready = readyIn(track);
 const first = ready[0];
 const comingSoon = track.key === "paper" && !first;
+/** Chapters grouped by the roadmap's levels (Cấp 1–3). */
+const levels = [1, 2, 3].map((n) => ({ n, name: t[`level${n}` as "level1"], topics: track.topics.map((tp, k) => ({ tp, k })).filter(({ tp }) => (tp.level ?? 1) === n) })).filter((l) => l.topics.length);
+/* Three-column rows hold either 3 cards or 1 wide + 1 normal. Pick the rows so the grid always ends full,
+   and let the wide cards switch sides. Returns the indexes of the wide cards. */
+function wideCards(n: number): Set<number> {
+  const wide = new Set<number>();
+  let pairs = (3 - (n % 3)) % 3 || (n >= 6 ? 3 : 0), triples = (n - pairs * 2) / 3;
+  if (n < 4) { pairs = n === 2 ? 1 : 0; triples = 0; }
+  for (let i = 0, left = true, pair = true; pairs > 0 || triples > 0; pair = !pair) {
+    if ((pair && pairs > 0) || triples <= 0) { wide.add(left ? i : i + 1); left = !left; i += 2; pairs--; }
+    else { i += 3; triples--; }
+  }
+  return wide;
+}
 const pad = (n: number) => String(n).padStart(2, "0");
 ---
 <Base lang={lang} track={track.key} title={`${track.name} · HomeLab`} description={comingSoon ? t.papersSoon : track.blurb[lang]} showSidebar={!comingSoon}>
@@ -41,7 +55,8 @@ const pad = (n: number) => String(n).padStart(2, "0");
           <span class="pill"><Icon name="file" size={13} />{ready.length ? nLessons(ready.length, lang) : t.soon}</span>
         </div>
       </div>
-      <div class="th-side">
+      <div class="th-side" data-preview-card>
+        {first && <a class="preview floor" id="trackPreview" href={first.href(lang)} data-preview={first.key} tabindex="-1" aria-hidden="true"><svg></svg><span class="preview-cap" data-preview-cap></span></a>}
         <div class="th-prog">
           <span class="eyebrow">{t.progress}</span>
           <span class="bar"><i data-prog-bar style="width:0%"></i></span>
@@ -53,37 +68,56 @@ const pad = (n: number) => String(n).padStart(2, "0");
       </div>
     </section>
 
-    <ol class="chapter-grid">
-      {track.topics.map((tp, k) => {
-        const keys = tp.lessons.filter((l) => isReady(track, tp, l.slug)).map((l) => lessonKey(track.key, tp.key, l.slug));
-        return (
-          <li class="card chapter" style={`--fc: var(--fold-${k % 5})`} data-topic-keys={keys.join(",")} data-prog-keys={keys.join(",")}>
-            <header>
-              <Icon name="folder" class="fold-ic" size={18} />
-              <h2>{pad(k + 1)}. {tp.title[lang]}</h2>
-              <span class="mono dim"><b data-prog-done>0</b>/{tp.lessons.length}</span>
-            </header>
-            {tp.desc && <p class="ch-desc">{tp.desc[lang]}</p>}
-            <ul class="ch-lessons">
-              {tp.lessons.map((l) => {
-                const key = lessonKey(track.key, tp.key, l.slug);
-                return isReady(track, tp, l.slug) ? (
-                  <li data-lesson-key={key}>
-                    <a href={lessonHref(lang, track.key, tp.key, l.slug)}><span class="st"></span><span>{l.title[lang]}</span><Icon name="arrow-right" size={14} /></a>
-                  </li>
-                ) : (
-                  <li class="soon"><span><span class="st"></span><span>{l.title[lang]}</span><em>{t.soon}</em></span></li>
-                );
-              })}
-            </ul>
-          </li>
-        );
-      })}
-    </ol>
+    {levels.map((lv) => {
+      const lvKeys = lv.topics.flatMap(({ tp }) => tp.lessons.filter((l) => isReady(track, tp, l.slug)).map((l) => lessonKey(track.key, tp.key, l.slug)));
+      return (
+      <section class="level" aria-labelledby={`level-${lv.n}`}>
+        <header class="level-head" data-prog-keys={lvKeys.join(",")}>
+          <span class="level-no" aria-hidden="true">{lv.n}</span>
+          <h2 class="sec-title" id={`level-${lv.n}`}>{lv.name}</h2>
+          <span class="mono dim">{lv.topics.length} {t.chapters} · <b data-prog-done>0</b>/{lvKeys.length} {t.doneLessons}</span>
+          <span class="bar"><i data-prog-bar style="width:0%"></i></span>
+        </header>
+        <ol class="chapter-grid">
+          {lv.topics.map(({ tp, k }, pos, all) => {
+            const list = tp.lessons.map((l) => ({ ...l, key: lessonKey(track.key, tp.key, l.slug), href: lessonHref(lang, track.key, tp.key, l.slug), lesson: getLesson(track.key, tp.key, l.slug)?.lesson }));
+            // the hero already shows the very first lesson
+            const ready = list.filter((l) => l.lesson);
+            const lead = (k === 0 && ready[1]) || ready[0];
+            return (
+              <li class:list={["card chapter", { wide: wideCards(all.length).has(pos) }]} style={`--fc: var(--fold-${k % 5})`} data-topic-keys={ready.map((l) => l.key).join(",")} data-prog-keys={ready.map((l) => l.key).join(",")} data-preview-card>
+                {lead && <a class="preview floor" href={lead.href} data-preview={lead.key} tabindex="-1" aria-hidden="true"><svg></svg><span class="preview-cap" data-preview-cap></span></a>}
+                <div class="ch-body">
+                  <header>
+                    <span class="ch-no">{pad(k + 1)}</span>
+                    <h3>{tp.title[lang]}</h3>
+                    <span class="mono dim"><b data-prog-done>0</b>/{list.length}</span>
+                  </header>
+                  <ul class="ch-lessons">
+                    {list.map((l) => l.lesson ? (
+                      <li data-lesson-key={l.key}><a href={l.href}><span class="st"></span><span>{l.title[lang]}</span><span class="mono dim">{l.lesson.minutes}′</span></a></li>
+                    ) : (
+                      <li class="soon"><span><span class="st"></span><span>{l.title[lang]}</span><em>{t.soon}</em></span></li>
+                    ))}
+                  </ul>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+      );
+    })}
     </>
     )}
   </div>
 </Base>
+
+<script>
+  import { onEveryPage } from "../../../lib/page";
+  import { initPreviews } from "../../../lib/preview";
+  onEveryPage("previews", (signal) => initPreviews(signal));
+</script>
 
 <style>
   @media (max-width: 1100px) {

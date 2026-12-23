@@ -19,6 +19,7 @@ const total = readyIn(track).length;
   <div class="side-head">
     <span><Icon name={track.icon} />{track.name}</span>
     <span class="dim">{total} {total === 1 ? t.lesson : t.lessons}</span>
+    <button class="icon-btn tree-hide" id="treeHide" aria-label={t.hideTree} title={t.hideTree}><Icon name="panel" /></button>
     <button class="icon-btn drawer-close" id="closeDrawer" aria-label={t.close}><Icon name="close" /></button>
   </div>
 

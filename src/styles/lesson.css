@@ -9,7 +9,7 @@
 .p-level { background: var(--forest-soft); }
 .p-steps { background: var(--navy-soft); }
 
-.stage { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); min-height: 0; overflow: hidden; }
+.stage { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; min-height: 0; overflow: hidden; view-transition-name: stage; }
 .stage-bar { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 12px 12px 0; }
 .stats { display: flex; flex: 1; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .stat { display: grid; gap: 1px; min-width: 92px; max-width: 100%; padding: 6px 10px 7px; border-radius: 9px; background: var(--panel); border: 1.5px solid var(--line); border-left-width: 3px; transition: border-color .3s; }
@@ -21,6 +21,14 @@
 .flash { animation: flash .9s ease-out; border-radius: 4px; }
 .stage-ctl { display: flex; flex: none; gap: 6px; }
 .app:not(.playing) .when-playing, .app.playing .when-paused { display: none; }
+.app:not(.playing) #speed { display: none; }
+#speed { min-width: 46px; justify-content: center; }
+#play { position: relative; overflow: hidden; }
+.play-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--acc); transform: scaleX(0); transform-origin: left; }
+#present { display: none; }
+#present span { display: grid; }
+#present[aria-pressed="false"] .p-off, #present[aria-pressed="true"] .p-on { display: none; }
+@media (min-width: 1101px) { #present { display: inline-flex; } #zoomScene { display: none; } }
 .when-playing, .when-paused { display: inline-flex; align-items: center; gap: 6px; }
 .goal { position: relative; z-index: 1; margin: 10px 14px 0; font: 12px var(--font-mono); color: var(--dim); }
 .goal b { color: var(--fg); }
@@ -57,6 +65,7 @@
 .round-btn:disabled { opacity: .4; cursor: default; }
 #stepList { list-style: none; margin: 0; padding: 0; display: flex; overflow-x: auto; scrollbar-width: none; }
 #stepList li { flex: 1 0 96px; position: relative; }
+#stepList li:has(.done) + li::before { background: var(--acc-solid); }
 #stepList li + li::before { content: ""; position: absolute; top: 14px; right: calc(50% + 15px); left: calc(-50% + 15px); height: 2px; background: var(--line); }
 #stepList button { width: 100%; display: grid; justify-items: center; gap: 5px; border: 0; background: none; padding: 0 4px; }
 #stepList .dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 700 11.5px var(--font-mono);
@@ -88,12 +97,30 @@
 .note p { margin: 2px 0 0; font-size: 13px; line-height: 1.6; }
 .sc-nav { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; margin-top: auto; padding-top: 8px; }
 .sc-nav .primary { justify-content: space-between; }
+.sc-nav .primary:disabled { display: none; } /* last step: the finish block takes over */
 .sc-nav .primary span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lesson-finish { display: grid; gap: 8px; }
 .lesson-finish[hidden], .lesson-finished[hidden] { display: none; }
 .lesson-finished { display: inline-flex; align-items: center; gap: 7px; color: var(--ac); font-weight: 600; }
-.next-lesson { justify-content: space-between; text-align: start; }
-.next-lesson small { display: block; font: 11px var(--font-mono); margin-bottom: 3px; }
+.lesson-finish { gap: 14px; }
+.lesson-finished { justify-self: start; padding: 6px 12px; border-radius: 99px; background: var(--ac-soft); }
+.ch-progress { display: grid; gap: 8px; margin: 0; font-size: 11.5px; }
+.segs { display: flex; gap: 4px; }
+.segs i { flex: 1; height: 6px; border-radius: 3px; background: var(--panel-2); transition: background .5s; }
+.segs i[data-status="started"] { background: linear-gradient(90deg, var(--tle) 50%, var(--panel-2) 50%); }
+.segs i[data-status="done"] { background: var(--ac); }
+.next-lesson { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; overflow: hidden; border: 1.5px solid var(--acc-edge); border-radius: 12px; color: var(--acc-ink);
+  background: var(--panel); text-decoration: none; box-shadow: 0 2px 0 var(--acc-edge); transition: transform .12s, box-shadow .12s; }
+.next-lesson:hover { transform: translateY(-1px); box-shadow: 0 3px 0 var(--acc-edge); }
+.next-lesson:active { transform: translateY(2px); box-shadow: none; }
+.next-lesson .preview { grid-column: 1 / -1; height: 130px; }
+.next-lesson > .icon { margin-right: 14px; }
+.nl-text { display: grid; gap: 2px; padding: 11px 14px; }
+.nl-text small { font: 11px var(--font-mono); color: var(--dim); }
+.nl-text b { font-size: 14px; font-weight: 600; line-height: 1.35; }
+.confetti { position: fixed; z-index: 80; pointer-events: none; }
+.confetti i { position: absolute; width: 8px; height: 12px; border-radius: 2px; background: var(--navy); }
+.confetti .cf-1 { background: var(--wine); } .confetti .cf-2 { background: var(--gold); } .confetti .cf-3 { background: var(--forest); }
 
 .code-card { flex: none; overflow: hidden; container: lesson-code / inline-size; }
 .code-head { flex-wrap: wrap; justify-content: space-between; gap: 5px 10px; padding: 10px 12px 9px; }
@@ -146,6 +173,24 @@ pre.code .ln.hl .no { background: var(--code-active); color: var(--acc); box-sha
 .probs a:hover { background: var(--panel-2); }
 .probs .src { font: 11px var(--font-mono); color: var(--dim); white-space: nowrap; }
 
+/* ---------- presentation: the scene fills the screen, its text runs along the bottom ---------- */
+.app.present { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+.present .topbar, .present .sidebar, .present .l-head, .present .stepper-head, .present .resizer, .present .aside > :not(.step-card), .present .stepper .lbl { display: none; }
+.present .main { grid-row: 1; grid-column: 1; padding: 14px 14px 0; }
+.present .aside { grid-row: 2; grid-column: 1; padding: 0 14px 14px; overflow: visible; }
+.present .lesson { grid-template-rows: minmax(0, 1fr) auto; min-height: 0; padding: 0; border: 0; background: none; }
+.present .stepper { border: 0; padding: 0 0 12px; }
+.present .step-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); gap: 10px 36px; align-items: center; min-height: 176px; padding: 20px 26px; }
+.present .step-content { max-width: 100ch; }
+.present .sc-top { justify-content: flex-start; gap: 14px; }
+.present .step-content h2 { font-size: 24px; }
+.present .sc-body { font-size: 16.5px; }
+.present .sc-nav { margin: 0; padding: 0; }
+.present .step-content { grid-row: 1 / span 2; align-self: center; }
+.present .sc-nav:has(#next:disabled) { align-self: end; }
+.present .lesson-finish { grid-column: 2; align-self: start; gap: 10px; }
+.present .next-lesson .preview, .present .ch-progress { display: none; }
+
 @media (max-width: 1100px) {
   .lesson { height: auto; min-height: 0; }
   .scene-viewport { flex: none; height: 300px; }
@@ -158,6 +203,7 @@ pre.code .ln.hl .no { background: var(--code-active); color: var(--acc); box-sha
   .scene-viewport { order: 1; }
   .legend { order: 2; }
   .stage-ctl { order: 3; padding: 0 12px; }
+  .lesson-finish { padding-top: 4px; }
   .stats { order: 4; flex: none; padding: 10px 12px 0; }
   .goal { order: 5; margin-bottom: 12px; }
   .stage-ctl .pill-btn { height: 40px; }
